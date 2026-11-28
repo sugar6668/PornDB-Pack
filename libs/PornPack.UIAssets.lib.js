@@ -130,13 +130,13 @@
                         <th style="width:80px; text-align:center;">大小</th>
                         <th style="width:60px; text-align:center;">预览</th>
                         <th style="width:60px; text-align:center;">操作</th>
-                        <th style="width:150px; text-align:center;">离线</th>
+                        <th style="width:220px; min-width:170px; text-align:center;">离线</th>
                     </tr>
                 </table>
             </div>
         `,
-        // [ADD] 4. 磁力表格单行数据模板
-        magnetTableRow: (item, isTop, linkClass) => `
+        // [ADD] 4. 磁力表格单行数据模板（支持默认“离线刮削”与按女演员目录直离按钮）
+        magnetTableRow: (item, isTop, linkClass, offlineActionsHtml = '') => `
             <td>
                 <span class="nong-magnet-name pdb-mag-name-box" title="${item.title}">
                     ${isTop} <a href="${item.src}" target="_blank" class="${linkClass}">${item.title}</a>
@@ -146,7 +146,11 @@
             <td class="pdb-mag-size-td">${item.size}</td>
             <td class="pdb-mag-action-td"><a class="nong-preview" data-mag="${item.maglink}">预览</a></td>
             <td class="pdb-mag-action-td"><a class="nong-copy" data-mag="${item.maglink}">复制</a></td>
-            <td class="pdb-mag-action-td"><a class="nong-offline-115" data-mag="${item.maglink}">离线刮削</a></td>
+            <td class="pdb-mag-action-td pdb-mag-offline-td">
+                <div class="pdb-mag-offline-actions">
+                    ${offlineActionsHtml || `<button type="button" class="nong-offline-115 nong-offline-btn nong-offline-default" data-mag="${item.maglink}" data-label="离线刮削">离线刮削</button>`}
+                </div>
+            </td>
         `,
 
         // [ADD] 5. 智能控制台外壳模板 (已剔除内联样式)

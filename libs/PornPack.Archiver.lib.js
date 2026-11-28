@@ -29,13 +29,13 @@ window.PornArchiver = class PornArchiver {
         try {
             const success = await this.executePipeline(item);
             if (!success) {
-                if (this.updateBtnUI) this.updateBtnUI(item.hash, `验证失败`, '#dc3545');
+                if (this.updateBtnUI) this.updateBtnUI(item.hash, `验证失败`, '#dc3545', item.taskUid);
             }
         } catch (e) {
             console.error("离线高级链路执行异常:", e);
             // [MOD] 捕获抛出的具体错误信息，若没有则显示“执行异常”
             const msg = (e && e.message && e.message.length <= 15) ? e.message : '执行异常';
-            if (this.updateBtnUI) this.updateBtnUI(item.hash, msg, '#dc3545');
+            if (this.updateBtnUI) this.updateBtnUI(item.hash, msg, '#dc3545', item.taskUid);
         }
     }
 
@@ -54,7 +54,7 @@ window.PornArchiver = class PornArchiver {
         // [MOD] 提升重试次数至 60 次（约等待 3 分钟），解决部分非“秒传”资源解析与下载慢导致脚本过早放弃的问题
         let zeroProgressCount = 0; // [ADD] 连续无进度计数器
         for (let i = 0; i < 60; i++) {
-            if (this.updateBtnUI) this.updateBtnUI(item.hash, `验证进度(${i + 1}/60)...`, '#f39c12');
+            if (this.updateBtnUI) this.updateBtnUI(item.hash, `验证进度(${i + 1}/60)...`, '#f39c12', item.taskUid);
             await this.sleep(3000); // [MOD] 统一 3 秒请求间隔，避免高频请求被 115 接口风控
 
             // [MOD] 增加安全判断，防止 115 返回空数据时引发 Cannot read properties 的报错中断
@@ -67,13 +67,13 @@ window.PornArchiver = class PornArchiver {
                     file_id = String(task.file_id);
                     break;
                 } else if (task.status === -1) {
-                    if (this.updateBtnUI) this.updateBtnUI(item.hash, `资源死链报错`, '#dc3545');
+                    if (this.updateBtnUI) this.updateBtnUI(item.hash, `资源死链报错`, '#dc3545', item.taskUid);
                     return false;
                 } else {
                     // [ADD] 智能死种检测：解析当前进度并判断
                     const currentPercent = Math.floor(task.percent || 0);
                     if (task.status === 1 && this.updateBtnUI) {
-                        this.updateBtnUI(item.hash, `下载 ${currentPercent}%`, '#f39c12');
+                        this.updateBtnUI(item.hash, `下载 ${currentPercent}%`, '#f39c12', item.taskUid);
                     }
 
                     if (currentPercent === 0) {
@@ -93,7 +93,7 @@ window.PornArchiver = class PornArchiver {
         if (!file_id) throw new Error("下载耗时过长放弃");
 
         // 提取视频文件 (强制过滤 > 150MB，保留多集)
-        if (this.updateBtnUI) this.updateBtnUI(item.hash, `提取视频...`, '#f39c12');
+        if (this.updateBtnUI) this.updateBtnUI(item.hash, `提取视频...`, '#f39c12', item.taskUid);
         // 先检查是否有套娃目录，确定正确的 CID
         let videoCid = file_id;
         {
@@ -128,13 +128,13 @@ window.PornArchiver = class PornArchiver {
         // ==========================================
         // 步骤 2：HandleClean (调用原生清理组件，秒杀广告和空壳)
         // ==========================================
-        if (this.updateBtnUI) this.updateBtnUI(item.hash, `清理杂质...`, '#f39c12');
+        if (this.updateBtnUI) this.updateBtnUI(item.hash, `清理杂质...`, '#f39c12', item.taskUid);
         await this.req115.handleClean(keepFiles, file_id);
 
         // ==========================================
         // 步骤 3：HandleRename (调用原生重命名组件，含多集编号和中文后缀)
         // ==========================================
-        if (this.updateBtnUI) this.updateBtnUI(item.hash, `智能重命名...`, '#f39c12');
+        if (this.updateBtnUI) this.updateBtnUI(item.hash, `智能重命名...`, '#f39c12', item.taskUid);
 
         // 严谨的中文标识判断机制
         const checkZh = (name) => PornArchiver.hasChineseSubtitleTag(name);
@@ -160,7 +160,7 @@ window.PornArchiver = class PornArchiver {
         // ==========================================
         // 步骤 4：物理转移到最终演员目录，并彻底销毁 BT 空壳
         // ==========================================
-        if (this.updateBtnUI) this.updateBtnUI(item.hash, `转移归档...`, '#f39c12');
+        if (this.updateBtnUI) this.updateBtnUI(item.hash, `转移归档...`, '#f39c12', item.taskUid);
         const moveRes = await this.req115.filesMove(keepFiles.map(f => f.fid), finalCid);
 
         // [MOD] 严谨校验：只有确认转移成功，才允许删除源文件夹，彻底杜绝数据误删丢失！
@@ -174,7 +174,7 @@ window.PornArchiver = class PornArchiver {
         // 步骤 5：HandleCover (调用原生封面组件)
         // ==========================================
         if (item.coverUrl) {
-            if (this.updateBtnUI) this.updateBtnUI(item.hash, `上传封面...`, '#f39c12');
+            if (this.updateBtnUI) this.updateBtnUI(item.hash, `上传封面...`, '#f39c12', item.taskUid);
             try {
                 const coverRes = await this.req115.handleCover(item.coverUrl, finalCid, item.coverName || 'cover.jpg');
                 if (coverRes?.data?.file_id || coverRes?.data?.fileid) {
@@ -187,7 +187,7 @@ window.PornArchiver = class PornArchiver {
         // ==========================================
         // 步骤 6：全链路完成，触发界面刷新
         // ==========================================
-        if (this.updateBtnUI) this.updateBtnUI(item.hash, `离线完成`, '#8e44ad');
+        if (this.updateBtnUI) this.updateBtnUI(item.hash, `离线完成`, '#8e44ad', item.taskUid);
 
         if (this.triggerAutoMatch) {
             setTimeout(() => {

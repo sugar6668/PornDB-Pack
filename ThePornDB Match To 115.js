@@ -102,6 +102,7 @@
         .west-match-ctrl { position: relative; display: inline-flex; align-items: center; }
         .west-auto-match-btn, .west-recheck-unmatched-btn { position: relative; display: inline-flex !important; align-items: center !important; gap: 6px; overflow: hidden; padding-bottom: 6px !important; }
         .west-auto-match-btn.is-active { background: linear-gradient(180deg, rgba(139, 92, 246, 0.90) 0%, rgba(109, 40, 217, 0.82) 100%) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.26); box-shadow: 0 4px 14px rgba(109, 40, 217, 0.28), var(--pdb-glass-inner) !important; }
+        .jav-filter-btn.active:hover, .west-manual-match-btn:hover, .west-auto-match-btn.is-active:hover { background: var(--pdb-glass-light-hover) !important; border-color: rgba(123, 94, 167, 0.48) !important; color: #0f172a !important; text-shadow: none !important; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important; }
         .west-recheck-unmatched-btn.is-running { background: linear-gradient(180deg, rgba(255, 241, 242, 0.94) 0%, rgba(254, 205, 211, 0.84) 100%) !important; border-color: rgba(244, 63, 94, 0.45) !important; color: #be123c !important; box-shadow: 0 3px 12px rgba(244, 63, 94, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important; }
         .west-recheck-unmatched-btn.is-finished { background: linear-gradient(180deg, rgba(236, 253, 245, 0.94) 0%, rgba(167, 243, 208, 0.84) 100%) !important; border-color: rgba(34, 197, 94, 0.45) !important; color: #15803d !important; box-shadow: 0 3px 12px rgba(34, 197, 94, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important; }
         .west-auto-match-indicator, .west-recheck-unmatched-indicator { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; opacity: 0.35; background: #94a3b8; transform: scale(0.8); transition: opacity 0.16s ease, transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease; }
@@ -117,7 +118,6 @@
         .west-recheck-ctrl .west-match-queue-progress-fill { background: #f43f5e; }
         .west-match-ctrl.is-queue-finished .west-match-queue-progress-fill { background: #22c55e; }
         .west-engine-btn { display: inline-flex; align-items: center; justify-content: center; background: var(--pdb-glass-light-bg) !important; border: 1px solid var(--pdb-glass-light-border) !important; border-radius: 10px !important; padding: 6px 13px !important; font-size: 12.5px !important; font-weight: 600 !important; color: #1e293b !important; backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; -webkit-backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; box-shadow: var(--pdb-glass-light-shadow) !important; transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease !important; }
-        .west-engine-btn:hover { transform: translateY(-1px); background: var(--pdb-glass-light-hover) !important; border-color: rgba(123, 94, 167, 0.45) !important; }
         .west-engine-btn.active { background: linear-gradient(180deg, rgba(139, 92, 246, 0.90), rgba(109, 40, 217, 0.82)) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.28); box-shadow: 0 4px 14px rgba(109, 40, 217, 0.28), var(--pdb-glass-inner) !important; }
         .west-pl-btn { background: linear-gradient(180deg, rgba(20, 184, 166, 0.90), rgba(13, 148, 136, 0.82)) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); box-shadow: 0 4px 12px rgba(13, 148, 136, 0.24), var(--pdb-glass-inner) !important; }
         .west-copy-btn { background: linear-gradient(180deg, rgba(79, 112, 226, 0.90), rgba(59, 91, 210, 0.82)) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); box-shadow: 0 4px 12px rgba(59, 91, 210, 0.24), var(--pdb-glass-inner) !important; }
@@ -128,8 +128,22 @@
         .pdb-bm-drop-btn { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
         .pdb-bm-btn.pdb-bm-state-local { background: linear-gradient(180deg, rgba(245, 158, 11, 0.90), rgba(217, 119, 6, 0.82)) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); box-shadow: 0 4px 12px rgba(217, 119, 6, 0.24), var(--pdb-glass-inner) !important; }
         .pdb-bm-btn.pdb-bm-state-cloud { background: linear-gradient(180deg, rgba(34, 197, 94, 0.88), rgba(22, 163, 74, 0.80)) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); box-shadow: 0 4px 12px rgba(22, 163, 74, 0.24), var(--pdb-glass-inner) !important; }
-        .zymatch-item-west .buttons button { display: inline-flex; align-items: center; justify-content: center; padding: 6px 13px !important; border-radius: 10px !important; border: 1px solid var(--pdb-glass-rim) !important; color: #fff !important; font-size: 12.5px !important; font-weight: 600 !important; backdrop-filter: blur(12px) saturate(175%) !important; -webkit-backdrop-filter: blur(12px) saturate(175%) !important; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14), var(--pdb-glass-inner) !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); transition: transform 0.16s ease, filter 0.18s ease, box-shadow 0.2s ease !important; }
-        .zymatch-item-west .buttons button:hover { transform: translateY(-1px); filter: brightness(1.06); opacity: 1 !important; }
+        .west-engine-btn:hover, .west-engine-btn.active:hover, .west-pl-btn:hover, .west-copy-btn:hover, #search-subtitle-btn:hover, #search-subtitle-btn.pdb-sub-state-cloud:hover, .pdb-bm-btn.pdb-bm-state-local:hover, .pdb-bm-btn.pdb-bm-state-cloud:hover { transform: translateY(-1px); background: var(--pdb-glass-light-hover) !important; border-color: rgba(123, 94, 167, 0.48) !important; color: #0f172a !important; text-shadow: none !important; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important; }
+        .pdb-bm-menu { margin-top: 6px !important; padding: 4px !important; background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(241, 245, 249, 0.86) 100%) !important; backdrop-filter: blur(16px) saturate(185%) !important; -webkit-backdrop-filter: blur(16px) saturate(185%) !important; border: 1px solid rgba(148, 163, 184, 0.36) !important; border-radius: 12px !important; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important; min-width: 108px !important; }
+        .pdb-bm-option { padding: 7px 14px !important; border-radius: 8px !important; font-size: 12.5px !important; font-weight: 600 !important; color: #1e293b !important; transition: background 0.16s ease, color 0.16s ease !important; }
+        .pdb-bm-option:hover { background: linear-gradient(180deg, rgba(139, 92, 246, 0.16), rgba(109, 40, 217, 0.12)) !important; color: #0f172a !important; }
+        .pdb-mag-offline-td { white-space: normal !important; text-align: center; }
+        .pdb-mag-offline-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+        .nong-offline-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px; padding: 4px 10px !important; border-radius: 999px !important; border: 1px solid var(--pdb-glass-rim) !important; font-size: 12px !important; font-weight: 600 !important; line-height: 1.3 !important; color: #fff !important; cursor: pointer !important; text-decoration: none !important; white-space: nowrap; backdrop-filter: blur(12px) saturate(180%) !important; -webkit-backdrop-filter: blur(12px) saturate(180%) !important; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14), var(--pdb-glass-inner) !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); transition: transform 0.16s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important; }
+        .nong-offline-btn.nong-offline-default { background: linear-gradient(180deg, rgba(20, 184, 166, 0.90), rgba(13, 148, 136, 0.82)) !important; }
+        .nong-offline-btn.nong-offline-actor { background: linear-gradient(180deg, rgba(244, 63, 94, 0.88), rgba(225, 29, 72, 0.80)) !important; }
+        .nong-offline-btn:hover { transform: translateY(-1px); background: var(--pdb-glass-light-hover) !important; border-color: rgba(123, 94, 167, 0.48) !important; color: #0f172a !important; text-shadow: none !important; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important; }
+        .nong-offline-btn:active { transform: scale(0.96); }
+        .nong-offline-btn[data-offline-state="running"] { background: linear-gradient(180deg, rgba(255, 247, 237, 0.96), rgba(254, 215, 170, 0.86)) !important; border-color: rgba(245, 158, 11, 0.5) !important; color: #b45309 !important; text-shadow: none !important; }
+        .nong-offline-btn[data-offline-state="done"] { background: linear-gradient(180deg, rgba(245, 243, 255, 0.96), rgba(221, 214, 254, 0.88)) !important; border-color: rgba(139, 92, 246, 0.5) !important; color: #6d28d9 !important; text-shadow: none !important; }
+        .nong-offline-btn[data-offline-state="error"] { background: linear-gradient(180deg, rgba(254, 242, 242, 0.96), rgba(254, 202, 202, 0.88)) !important; border-color: rgba(239, 68, 68, 0.5) !important; color: #b91c1c !important; text-shadow: none !important; }
+        .zymatch-item-west .buttons button { display: inline-flex; align-items: center; justify-content: center; padding: 6px 13px !important; border-radius: 10px !important; border: 1px solid var(--pdb-glass-rim) !important; color: #fff !important; font-size: 12.5px !important; font-weight: 600 !important; backdrop-filter: blur(12px) saturate(175%) !important; -webkit-backdrop-filter: blur(12px) saturate(175%) !important; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14), var(--pdb-glass-inner) !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); transition: transform 0.16s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease !important; }
+        .zymatch-item-west .buttons button:not(.has-cover):hover { transform: translateY(-1px); background: var(--pdb-glass-light-hover) !important; border-color: rgba(123, 94, 167, 0.48) !important; color: #0f172a !important; text-shadow: none !important; opacity: 1 !important; box-shadow: 0 5px 14px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important; }
         .zymatch-item-west .buttons .is-rename { background: linear-gradient(180deg, rgba(79, 112, 226, 0.90), rgba(59, 91, 210, 0.82)) !important; }
         .zymatch-item-west .buttons .is-cover { background: linear-gradient(180deg, rgba(34, 197, 94, 0.88), rgba(22, 163, 74, 0.80)) !important; }
         .zymatch-item-west .buttons .is-cover.has-cover { background: linear-gradient(180deg, rgba(148, 163, 184, 0.78), rgba(100, 116, 139, 0.72)) !important; }
@@ -141,6 +155,10 @@
         body.filter-mode-unmatched .w-scene-card:has(.x-west-match:is(.is-success, .is-info, .is-warning, .is-danger)) { display: none !important; }
         html.dark .x-west-wrap, html.dark .west-unified-box { background: linear-gradient(180deg, rgba(30, 41, 59, 0.84), rgba(15, 23, 42, 0.78)) !important; border-color: rgba(255, 255, 255, 0.14) !important; color: #f1f5f9 !important; }
         html.dark .jav-filter-btn, html.dark #data-manager-btn, html.dark .west-engine-btn, html.dark .x-match-btn-wide { background: linear-gradient(180deg, rgba(51, 65, 85, 0.84), rgba(30, 41, 59, 0.76)) !important; border-color: rgba(255, 255, 255, 0.18) !important; color: #f1f5f9 !important; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important; }
+        html.dark .jav-filter-btn:hover, html.dark #data-manager-btn:hover, html.dark .west-engine-btn:hover, html.dark .nong-offline-btn:hover, html.dark .zymatch-item-west .buttons button:not(.has-cover):hover { background: linear-gradient(180deg, rgba(71, 85, 105, 0.90), rgba(51, 65, 85, 0.84)) !important; border-color: rgba(167, 139, 250, 0.5) !important; color: #fff !important; }
+        html.dark .pdb-bm-menu { background: linear-gradient(180deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.88)) !important; border-color: rgba(255, 255, 255, 0.18) !important; }
+        html.dark .pdb-bm-option { color: #f1f5f9 !important; }
+        html.dark .pdb-bm-option:hover { background: rgba(139, 92, 246, 0.28) !important; color: #fff !important; }
     `);
 
     const WRAPCLASS = 'x-west-wrap';
@@ -203,8 +221,15 @@
     const formatTip = (item) => `[${formatBytes(item.s || item.size || 0)}] ${item.n} ${getRealChinesePath(item) ? '\n' + getRealChinesePath(item) : ''}`;
 
     // 3. Archiver 队列管理器初始化
-    const updateBtnUI = (hash, txt, color) => {
-        document.querySelectorAll(`.nong-offline-115[data-taskhash="${hash}"]`).forEach(b => {
+    const updateBtnUI = (hash, txt, color, taskUid = '') => {
+        const selector = taskUid
+            ? `.nong-offline-115[data-taskuid="${taskUid}"]`
+            : `.nong-offline-115[data-taskhash="${hash}"]`;
+        let targets = document.querySelectorAll(selector);
+        if (!targets.length && taskUid) {
+            targets = document.querySelectorAll(`.nong-offline-115[data-taskhash="${hash}"]`);
+        }
+        targets.forEach(b => {
             // 解决小窗和不同环境下的对齐换行问题，强行锁死在一行
             b.style.display = 'inline-flex';
             b.style.alignItems = 'center';
@@ -212,13 +237,16 @@
 
             // 绿色(#28a745)、橙色(#e07b2a)、黄色(#f39c12) 都属于中间/等待状态 -> 转圈动画
             if (color === '#f39c12' || color === '#28a745' || color === '#e07b2a') {
+                b.dataset.offlineState = 'running';
                 b.innerHTML = window.PornUIAssets.icons.spinner14 + `<span>${txt}</span>`;
             } else if (color === '#8e44ad') {
+                b.dataset.offlineState = 'done';
                 b.innerHTML = window.PornUIAssets.icons.success14 + `<span>${txt}</span>`;
             } else if (color === '#dc3545') {
+                b.dataset.offlineState = 'error';
                 b.innerHTML = window.PornUIAssets.icons.fail14 + `<span>${txt}</span>`;
             }
-            b.style.color = color;
+            if (!b.classList.contains('nong-offline-btn')) b.style.color = color;
             if (color === '#8e44ad' || color === '#28a745') b.style.pointerEvents = 'none';
         });
     };
@@ -234,6 +262,90 @@
         gmFetch: gmFetch,
         updateBtnUI: updateBtnUI
     });
+
+    // 兼容油猴缓存旧版 PornPack.MagnetUI.lib.js：若旧版未包含按女演员离线按钮，运行时自动补齐
+    if (magnetUI && typeof magnetUI.buildOfflineActionsHtml !== 'function') {
+        const escapeAttr = (v = '') => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const getFemaleActors = (details = {}) => {
+            const rawList = Array.isArray(details.actors) && details.actors.length
+                ? details.actors
+                : (details.actor && details.actor !== 'Unknown_Actor' ? String(details.actor).split(/\s*&\s*/) : []);
+            return [...new Set(rawList
+                .map((n) => String(n || '').split('(')[0].replace(window.PornParser?.REGEX_ILLEGAL_PATH || /[\\/:*?"<>|]/g, '').trim())
+                .filter((n) => n && n !== 'Unknown_Actor' && n !== '未知演员'))];
+        };
+        const origFillTable = magnetUI.fillTable.bind(magnetUI);
+        magnetUI.fillTable = function (table, data, details) {
+            origFillTable(table, data, details);
+            const actors = getFemaleActors(details);
+            table.querySelectorAll('tr:not(.nong-head-row)').forEach((tr) => {
+                const defaultBtn = tr.querySelector('.nong-offline-115');
+                if (!defaultBtn || tr.querySelector('.pdb-mag-offline-actions')) return;
+                const td = defaultBtn.closest('td');
+                if (!td) return;
+                td.classList.add('pdb-mag-offline-td');
+                const mag = defaultBtn.dataset.mag || '';
+                const title = tr.querySelector('.pdb-mag-name-box')?.getAttribute('title') || '';
+                const defaultActor = (details?.actor && details.actor !== 'Unknown_Actor' ? details.actor : '未知演员')
+                    .replace(window.PornParser?.REGEX_ILLEGAL_PATH || /[\\/:*?"<>|]/g, '').trim() || '未知演员';
+                const box = document.createElement('div');
+                box.className = 'pdb-mag-offline-actions';
+                defaultBtn.classList.add('nong-offline-btn', 'nong-offline-default');
+                defaultBtn.dataset.label = '离线刮削';
+                defaultBtn.title = `按默认目录离线刮削：欧美演员/${defaultActor}`;
+                td.innerHTML = '';
+                box.appendChild(defaultBtn);
+                actors.forEach((actor) => {
+                    const actorBtn = document.createElement('button');
+                    actorBtn.type = 'button';
+                    actorBtn.className = 'nong-offline-115 nong-offline-btn nong-offline-actor';
+                    actorBtn.dataset.mag = mag;
+                    actorBtn.dataset.actor = actor;
+                    actorBtn.dataset.label = actor;
+                    actorBtn.title = `直接离线刮削到女演员目录：欧美演员/${actor}`;
+                    actorBtn.textContent = actor;
+                    actorBtn.onclick = async (e) => {
+                        e.preventDefault(); e.stopPropagation();
+                        if (actorBtn.dataset.busy === '1') return;
+                        const spinner = window.PornUIAssets.icons.spinner14;
+                        actorBtn.dataset.busy = '1';
+                        actorBtn.dataset.offlineState = 'running';
+                        actorBtn.innerHTML = spinner + '<span>建目录...</span>';
+                        try {
+                            const root = await window.PornDriveAPI.ensureDir('0', '欧美演员');
+                            const safeActor = actor.replace(window.PornParser?.REGEX_ILLEGAL_PATH || /[\\/:*?"<>|]/g, '').trim() || '未知演员';
+                            const targetCid = await window.PornDriveAPI.ensureDir(root, safeActor);
+                            actorBtn.innerHTML = spinner + '<span>推送...</span>';
+                            const addRes = await window.PornDriveAPI.addOfflineTask(mag, targetCid);
+                            const realHash = (addRes.info_hash || (mag.match(/btih:([0-9a-zA-Z]{32,40})/i) || [])[1] || '').toLowerCase();
+                            const taskUid = `${realHash}::${safeActor}::${Date.now()}`;
+                            actorBtn.dataset.taskhash = realHash;
+                            actorBtn.dataset.taskuid = taskUid;
+                            const tags = hasChineseSubtitleTag(title) ? ' 中文' : '';
+                            const cleanNewName = `${buildStandardizedArchiveName(details)}${tags}`.trim();
+                            pornArchiver.addTask({
+                                hash: realHash, taskUid, targetActor: safeActor, matchKey: details.matchPrefix || details.dateStr || '',
+                                newName: cleanNewName, rawTitle: title, cid: targetCid, baseAlpha: details.baseAlpha || '', dateStr: details.dateStr || '',
+                                actors: [safeActor], finalDirArray: ['欧美演员', safeActor, cleanNewName],
+                                coverUrl: details.coverUrl, coverName: `${details.baseAlpha}.${details.dateStr}.cover.jpg`,
+                                time: Date.now(), stage: 'task', retryCount: 0, failCount: 0, lastError: ''
+                            });
+                            actorBtn.innerHTML = spinner + '<span>已排队</span>';
+                        } catch (err) {
+                            alert('磁力离线刮削失败：\n' + err.message);
+                            actorBtn.dataset.offlineState = 'error';
+                            actorBtn.innerHTML = window.PornUIAssets.icons.fail14 + '<span>失败</span>';
+                            setTimeout(() => { actorBtn.dataset.busy = '0'; delete actorBtn.dataset.offlineState; actorBtn.textContent = actor; }, 5000);
+                        }
+                    };
+                    box.appendChild(actorBtn);
+                });
+                td.appendChild(box);
+            });
+            const thList = table.querySelectorAll('.nong-head-row th');
+            if (thList.length >= 5) { thList[4].style.width = '220px'; thList[4].style.minWidth = '170px'; }
+        };
+    }
     // 可关闭小窗功能
     const quickView = typeof window.PornQuickView !== 'undefined' ? new window.PornQuickView({
         gmFetch: gmFetch,
