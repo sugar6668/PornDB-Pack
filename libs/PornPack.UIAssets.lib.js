@@ -127,10 +127,10 @@
                 <table id="jav-nong-table">
                     <tr class="nong-head-row">
                         <th>资源名称</th>
-                        <th style="width:80px; text-align:center;">大小</th>
-                        <th style="width:60px; text-align:center;">预览</th>
-                        <th style="width:60px; text-align:center;">操作</th>
-                        <th style="width:220px; min-width:170px; text-align:center;">离线</th>
+                        <th style="width:1%; white-space:nowrap; text-align:center;">大小</th>
+                        <th style="width:1%; white-space:nowrap; text-align:center;">预览</th>
+                        <th style="width:1%; white-space:nowrap; text-align:center;">操作</th>
+                        <th style="width:1%; white-space:nowrap; text-align:center;">离线</th>
                     </tr>
                 </table>
             </div>
