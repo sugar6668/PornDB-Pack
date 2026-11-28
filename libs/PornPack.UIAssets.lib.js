@@ -153,8 +153,11 @@
         smartConsoleWrapper: () => `
             <div class="x-west-wrap">
                 <div class="west-console-title">
-                    115 智能控制台
-                    <span class="west-match-status">等待搜索...</span>
+                    <span class="west-console-heading">115 智能控制台</span>
+                    <span class="west-match-status">未检测</span>
+                    <div class="west-console-actions">
+                        <button type="button" class="jav-filter-btn west-manual-match-btn" id="west-detail-match-btn" title="手动从 115 网盘搜索匹配当前影片">手动匹配 115</button>
+                    </div>
                 </div>
                 <div class="west-match-list" style="width:100%; display:flex; flex-direction:column;"></div>
                 <div class="west-magnet-slot"></div>

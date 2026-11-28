@@ -32,12 +32,8 @@ window.PornDataManager = class PornDataManager {
 
         const btn = doc.createElement('button');
         btn.id = this.BTN_ID;
-        btn.className = 'jav-filter-btn';
+        btn.className = 'jav-filter-btn pdb-dm-trigger';
         btn.innerHTML = '数据管理';
-        btn.style.cssText = 'margin-right: 10px; background-color: #f3f4f6; color: #4b5563; border-color: #d1d5db; display: inline-flex; align-items: center; justify-content: center;';
-
-        btn.onmouseover = () => { btn.style.backgroundColor = '#e5e7eb'; };
-        btn.onmouseout = () => { btn.style.backgroundColor = '#f3f4f6'; };
         btn.onclick = (e) => {
             e.preventDefault();
             this.openManagerModal();

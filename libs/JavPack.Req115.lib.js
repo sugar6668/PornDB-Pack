@@ -14,9 +14,11 @@ class Drive115 extends Req {
   }
 
   static filesSearch(search_value, params = {}) {
+    const { skipMatchQueue = false, ...searchParams } = params || {};
     return this.request({
       url: "https://webapi.115.com/files/search",
-      params: { search_value, ...params },
+      params: { search_value, ...searchParams },
+      skipMatchQueue,
     });
   }
 
@@ -167,6 +169,226 @@ class Drive115 extends Req {
 
 // eslint-disable-next-line no-unused-vars, unused-imports/no-unused-vars
 class Req115 extends Drive115 {
+  static REQUEST_GAP = 1000;
+  static REQUEST_COORDINATOR_KEY = "__PornPack115RequestCoordinatorV1";
+  static GLOBAL_MATCH_SLOT_KEY = "PornPack115.matchSearchSlot.v1";
+  static GLOBAL_MATCH_SIGNAL_KEY = "__PornPack115MatchSearchSignalV1";
+  static GLOBAL_MATCH_OWNER_KEY = "__PornPack115MatchSearchOwnerV1";
+  static GLOBAL_MATCH_LEASE_MS = 15000;
+
+  static getCoordinatorRoot() {
+    try {
+      if (typeof unsafeWindow !== "undefined" && unsafeWindow.top) return unsafeWindow.top;
+      if (typeof window !== "undefined" && window.top) return window.top;
+    } catch (_) {}
+    return globalThis;
+  }
+
+  static canCoordinateMatchSearchAcrossTabs() {
+    return typeof GM_getValue === "function" && typeof GM_setValue === "function";
+  }
+
+  static getGlobalMatchOwner() {
+    const root = this.getCoordinatorRoot();
+    if (!root[this.GLOBAL_MATCH_OWNER_KEY]) {
+      root[this.GLOBAL_MATCH_OWNER_KEY] = typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `pdb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    }
+    return root[this.GLOBAL_MATCH_OWNER_KEY];
+  }
+
+  static getGlobalMatchSignal() {
+    const root = this.getCoordinatorRoot();
+    if (root[this.GLOBAL_MATCH_SIGNAL_KEY]) return root[this.GLOBAL_MATCH_SIGNAL_KEY];
+
+    const signal = { waiters: new Set(), channel: null };
+    try {
+      if (typeof BroadcastChannel === "function") {
+        signal.channel = new BroadcastChannel(this.GLOBAL_MATCH_SLOT_KEY);
+        signal.channel.onmessage = () => {
+          [...signal.waiters].forEach((wake) => wake());
+        };
+      }
+    } catch (_) {}
+    root[this.GLOBAL_MATCH_SIGNAL_KEY] = signal;
+    return signal;
+  }
+
+  static notifyGlobalMatchSignal() {
+    try { this.getGlobalMatchSignal().channel?.postMessage({ type: "slot" }); } catch (_) {}
+  }
+
+  static waitForGlobalMatchSignal(ms) {
+    const signal = this.getGlobalMatchSignal();
+    return new Promise((resolve) => {
+      let timer;
+      const wake = () => {
+        clearTimeout(timer);
+        signal.waiters.delete(wake);
+        resolve();
+      };
+      signal.waiters.add(wake);
+      timer = setTimeout(wake, Math.max(50, Math.min(ms, 1000)));
+    });
+  }
+
+  static getGlobalMatchSlot() {
+    try { return GM_getValue(this.GLOBAL_MATCH_SLOT_KEY, null); } catch (_) { return null; }
+  }
+
+  static setGlobalMatchSlot(value) {
+    try {
+      GM_setValue(this.GLOBAL_MATCH_SLOT_KEY, value);
+      this.notifyGlobalMatchSignal();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static async acquireGlobalMatchSlot() {
+    if (!this.canCoordinateMatchSearchAcrossTabs()) return () => {};
+
+    const owner = this.getGlobalMatchOwner();
+    for (;;) {
+      const now = Date.now();
+      const slot = this.getGlobalMatchSlot() || {};
+      const ownerBusy = slot.owner && slot.owner !== owner && Number(slot.leaseUntil) > now;
+      const nextAt = Math.max(Number(slot.lastFinishedAt || 0) + this.REQUEST_GAP, ownerBusy ? Number(slot.leaseUntil) : 0);
+      if (nextAt > now) {
+        await this.waitForGlobalMatchSignal(nextAt - now);
+        continue;
+      }
+
+      const claim = { owner, leaseUntil: now + this.GLOBAL_MATCH_LEASE_MS, lastFinishedAt: Number(slot.lastFinishedAt || 0) };
+      if (!this.setGlobalMatchSlot(claim)) return () => {};
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      if (this.getGlobalMatchSlot()?.owner !== owner) continue;
+
+      return () => {
+        const current = this.getGlobalMatchSlot();
+        if (current?.owner !== owner) return;
+        this.setGlobalMatchSlot({ ...current, owner: "", leaseUntil: 0, lastFinishedAt: Date.now() });
+      };
+    }
+  }
+
+  static is115Request(config) {
+    const url = typeof config === "string" ? config : config?.url;
+    if (!url) return false;
+    try {
+      return /(^|\.)115\.com$/i.test(new URL(url, location.origin).hostname);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static isMatchSearchRequest(config) {
+    if (!this.is115Request(config)) return false;
+    const url = typeof config === "string" ? config : config?.url;
+    const params = typeof config === "object" ? config?.params : null;
+    try {
+      return new URL(url, location.origin).pathname === "/files/search" && Number(params?.type) === 4;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static getRequestCoordinator() {
+    const root = this.getCoordinatorRoot();
+    let coordinator = root[this.REQUEST_COORDINATOR_KEY];
+    if (coordinator) return coordinator;
+
+    coordinator = { queue: [], current: null, running: false, paused: null, lastFinishedAt: 0, drain: null };
+    coordinator.drain = async () => {
+      if (coordinator.running || coordinator.paused || !coordinator.queue.length) return;
+      coordinator.running = true;
+      const entry = coordinator.queue.shift();
+      coordinator.current = entry;
+      try {
+        const wait = Math.max(0, coordinator.lastFinishedAt + this.REQUEST_GAP - Date.now());
+        if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+        if (coordinator.paused) {
+          if (!entry.cancelled) coordinator.queue.unshift(entry);
+          return;
+        }
+        const releaseGlobalSlot = await this.acquireGlobalMatchSlot();
+        try {
+          if (coordinator.paused) {
+            if (!entry.cancelled) coordinator.queue.unshift(entry);
+            return;
+          }
+          entry.started = true;
+          entry.resolve(await entry.task());
+        } finally {
+          releaseGlobalSlot();
+        }
+      } catch (err) {
+        entry.reject(err);
+      } finally {
+        coordinator.running = false;
+        if (coordinator.current === entry) coordinator.current = null;
+        coordinator.lastFinishedAt = Date.now();
+        if (!coordinator.paused && coordinator.queue.length) coordinator.drain();
+      }
+    };
+    root[this.REQUEST_COORDINATOR_KEY] = coordinator;
+    return coordinator;
+  }
+
+  static queue115Request(task) {
+    const coordinator = this.getRequestCoordinator();
+    if (coordinator.paused) return Promise.reject(new Error(coordinator.paused.reason));
+    return new Promise((resolve, reject) => {
+      coordinator.queue.push({ task, resolve, reject });
+      coordinator.drain();
+    });
+  }
+
+  static pauseRequests(reason = "115 请求已暂停") {
+    const coordinator = this.getRequestCoordinator();
+    if (coordinator.paused) return;
+    coordinator.paused = { reason, at: Date.now() };
+    const error = new Error(reason);
+    if (coordinator.current && !coordinator.current.started) {
+      coordinator.current.cancelled = true;
+      coordinator.current.reject(error);
+    }
+    coordinator.queue.splice(0).forEach((entry) => entry.reject(error));
+    try {
+      window.dispatchEvent(new CustomEvent("PornPack115RiskPaused", { detail: { reason } }));
+    } catch (_) {}
+  }
+
+  static resumeRequests() {
+    const coordinator = this.getRequestCoordinator();
+    coordinator.paused = null;
+    coordinator.drain();
+  }
+
+  static isRiskResponse(response) {
+    const code = Number(response?.errcode ?? response?.code);
+    const message = String(response?.error_msg || response?.message || "");
+    return code === 911 || /安全验证|风控|操作频繁|请求频繁|captcha|risk.?control/i.test(message);
+  }
+
+  static request(config) {
+    if (!this.is115Request(config)) return super.request(config);
+    const { skipMatchQueue = false, ...requestConfig } = typeof config === "object" && config !== null ? config : { url: config };
+    const execute = async () => {
+      const response = await super.request(requestConfig);
+      if (this.isRiskResponse(response)) {
+        this.pauseRequests(response.error_msg || response.message || "115 需要安全验证");
+      } else if (skipMatchQueue && response && response.state !== false && response.state !== 0) {
+        const coordinator = this.getRequestCoordinator();
+        if (coordinator.paused) this.resumeRequests();
+      }
+      return response;
+    };
+    return this.isMatchSearchRequest(requestConfig) && !skipMatchQueue ? this.queue115Request(execute) : execute();
+  }
+
   static async filesAll(cid, params = {}) {
     const res = await this.files(cid, params);
     // 🛡️ 防御补丁：如果 res 是空的，直接返回空数据格式

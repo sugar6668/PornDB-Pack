@@ -74,6 +74,7 @@ window.PornFilter = class PornFilter {
             this.taggerObserver = null;
         }
         this.clearFilterMarks();
+        window.dispatchEvent(new CustomEvent('PornDB.filter.visibilityChanged'));
     }
 
     refreshScope() {
@@ -237,6 +238,7 @@ window.PornFilter = class PornFilter {
             this.whitelist = Array.from(mergedSet);
             this.saveWhitelist(this.whitelist);
         }
+        window.dispatchEvent(new CustomEvent('PornDB.filter.visibilityChanged'));
     }
 
     showModal() {

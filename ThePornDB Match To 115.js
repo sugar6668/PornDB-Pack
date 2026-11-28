@@ -1,8 +1,8 @@
 ﻿// ==UserScript==
 // @name         ThePornDB Match To 115
 // @namespace    PornDB.local
-// @version      2.0.0
-// @description  完美重构逻辑模块分离
+// @version      2.1.0
+// @description  完美重构逻辑模块分离（默认手动 115 网盘匹配）
 // @icon         https://theporndb.net/favicon.ico
 // @match        https://theporndb.net/*
 // @match        https://api.theporndb.net/*
@@ -49,19 +49,137 @@
 
 (function () {
     'use strict';
-    // 1. 提取并注入远端 CSS (已全部外置分离)
-    // [MOD] 彻底干掉内联样式字符串，从 @resource 拉取！
+    if (typeof Verify115 !== 'undefined' && location.host === Verify115.HOST) {
+        Verify115.verify();
+        return;
+    }
+
+    // 1. 提取并注入远端 CSS，同时内联液态玻璃按钮与卡片徽章组兜底样式（防止油猴缓存旧版 @resource 导致按钮透底或 ↻ 错位）
     const uiCss = GM_getResourceText("PornDB_CSS");
     if (uiCss) GM_addStyle(uiCss);
+    GM_addStyle(`
+        :root {
+            --pdb-glass-blur: 14px;
+            --pdb-glass-sat: 185%;
+            --pdb-glass-rim: rgba(255, 255, 255, 0.44);
+            --pdb-glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.56), inset 0 -1px 0 rgba(15, 23, 42, 0.14);
+            --pdb-glass-light-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(241, 245, 249, 0.78) 100%);
+            --pdb-glass-light-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(248, 250, 252, 0.88) 100%);
+            --pdb-glass-light-border: rgba(148, 163, 184, 0.38);
+            --pdb-glass-light-shadow: 0 2px 10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(15, 23, 42, 0.05);
+        }
+        .x-west-wrap { background: linear-gradient(180deg, rgba(255, 255, 255, 0.90), rgba(248, 250, 252, 0.84)) !important; backdrop-filter: blur(16px) saturate(160%) !important; -webkit-backdrop-filter: blur(16px) saturate(160%) !important; border: 1px solid rgba(148, 163, 184, 0.30) !important; border-radius: 14px !important; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important; }
+        .x-west-match-group { position: absolute !important; top: 8px !important; left: 8px !important; right: auto !important; bottom: auto !important; z-index: 999 !important; display: inline-flex !important; align-items: center !important; gap: 5px !important; max-width: calc(100% - 102px) !important; pointer-events: auto !important; }
+        .x-west-match { display: inline-flex !important; align-items: center !important; justify-content: center !important; height: 26px !important; padding: 0 11px !important; border-radius: 999px !important; color: #fff !important; font-size: 12px !important; font-weight: 700 !important; line-height: 1 !important; letter-spacing: 0.01em; text-decoration: none !important; white-space: nowrap !important; border: 1px solid var(--pdb-glass-rim) !important; backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; -webkit-backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28), var(--pdb-glass-inner) !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.38); transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.2s ease, background 0.2s ease !important; cursor: pointer !important; user-select: none; opacity: 1 !important; }
+        .x-west-match-group > .x-west-match { position: static !important; top: auto !important; left: auto !important; inset: auto !important; }
+        .x-west-match:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 6px 18px rgba(15, 23, 42, 0.34), var(--pdb-glass-inner) !important; }
+        .x-west-match:active { transform: scale(0.96); }
+        .x-west-match.is-success { background: linear-gradient(180deg, rgba(22, 163, 74, 0.84) 0%, rgba(21, 128, 61, 0.76) 100%) !important; }
+        .x-west-match.is-info { background: linear-gradient(180deg, rgba(37, 99, 235, 0.84) 0%, rgba(29, 78, 216, 0.76) 100%) !important; }
+        .x-west-match.is-warning { background: linear-gradient(180deg, rgba(251, 191, 36, 0.92) 0%, rgba(245, 158, 11, 0.84) 100%) !important; color: #1c1400 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) !important; }
+        .x-west-match.is-danger { background: linear-gradient(180deg, rgba(225, 29, 72, 0.86) 0%, rgba(190, 18, 60, 0.78) 100%) !important; }
+        .x-west-match.is-normal { background: linear-gradient(180deg, rgba(55, 65, 81, 0.80) 0%, rgba(31, 41, 55, 0.72) 100%) !important; color: rgba(255, 255, 255, 0.96) !important; }
+        .x-west-match.is-unknown { background: linear-gradient(180deg, rgba(99, 102, 241, 0.82) 0%, rgba(79, 70, 229, 0.74) 100%) !important; color: #fff !important; }
+        .x-west-match.is-pending { background: linear-gradient(180deg, rgba(71, 85, 105, 0.84) 0%, rgba(51, 65, 85, 0.76) 100%) !important; color: #fff !important; }
+        .x-west-match.is-error { background: linear-gradient(180deg, rgba(220, 38, 38, 0.86) 0%, rgba(185, 28, 28, 0.78) 100%) !important; color: #fff !important; }
+        .x-west-match-force { position: static !important; flex: 0 0 auto !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 26px !important; height: 26px !important; min-width: 26px !important; padding: 0 !important; margin: 0 !important; border-radius: 999px !important; border: 1px solid rgba(255, 255, 255, 0.78) !important; background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(226, 232, 240, 0.78) 100%) !important; color: #1e293b !important; font-size: 14px !important; font-weight: 800 !important; line-height: 1 !important; cursor: pointer !important; backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; -webkit-backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(15, 23, 42, 0.10) !important; transition: transform 0.18s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important; }
+        .x-west-match-force:hover { transform: translateY(-1px) scale(1.04); background: linear-gradient(180deg, rgba(139, 92, 246, 0.90) 0%, rgba(109, 40, 217, 0.82) 100%) !important; border-color: rgba(255, 255, 255, 0.56) !important; color: #fff !important; box-shadow: 0 6px 16px rgba(109, 40, 217, 0.36), var(--pdb-glass-inner) !important; }
+        .x-west-match-force:active { transform: scale(0.94); }
+        .x-west-match-force.is-hidden { display: none !important; }
+        .x-west-match-force.is-loading { cursor: progress !important; opacity: 0.88 !important; background: linear-gradient(180deg, rgba(99, 102, 241, 0.88) 0%, rgba(79, 70, 229, 0.80) 100%) !important; border-color: rgba(255, 255, 255, 0.52) !important; color: #fff !important; animation: pdbWestSpin 0.85s linear infinite; }
+        @keyframes pdbWestSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .pdb-qv-static-btn { position: absolute !important; top: 8px !important; right: 8px !important; z-index: 99 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; height: 26px !important; padding: 0 11px !important; background: linear-gradient(180deg, rgba(139, 92, 246, 0.84) 0%, rgba(109, 40, 217, 0.76) 100%) !important; color: #fff !important; border: 1px solid var(--pdb-glass-rim) !important; border-radius: 999px !important; font-size: 12px !important; font-weight: 700 !important; line-height: 1 !important; cursor: pointer !important; backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; -webkit-backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28), var(--pdb-glass-inner) !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.36); transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.2s ease !important; }
+        .pdb-qv-static-btn:hover { transform: translateY(-1px); filter: brightness(1.07); box-shadow: 0 6px 18px rgba(109, 40, 217, 0.36), var(--pdb-glass-inner) !important; }
+        .pdb-qv-static-btn:active { transform: scale(0.96); }
+        .jav-filter-btn, #data-manager-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px; background: var(--pdb-glass-light-bg) !important; border: 1px solid var(--pdb-glass-light-border) !important; border-radius: 999px !important; padding: 5px 14px !important; font-size: 12.5px !important; font-weight: 600 !important; color: #1e293b !important; cursor: pointer !important; backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; -webkit-backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; box-shadow: var(--pdb-glass-light-shadow) !important; transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease !important; line-height: 1.35 !important; }
+        .jav-filter-btn:hover, #data-manager-btn:hover { transform: translateY(-1px); background: var(--pdb-glass-light-hover) !important; border-color: rgba(123, 94, 167, 0.45) !important; color: #0f172a !important; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important; }
+        .jav-filter-btn:active, #data-manager-btn:active { transform: scale(0.96); }
+        .jav-filter-btn.active { background: linear-gradient(180deg, rgba(139, 92, 246, 0.90) 0%, rgba(109, 40, 217, 0.82) 100%) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.26); box-shadow: 0 4px 14px rgba(109, 40, 217, 0.28), var(--pdb-glass-inner) !important; }
+        .west-console-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .west-console-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .west-manual-match-btn { background: linear-gradient(180deg, rgba(99, 102, 241, 0.90) 0%, rgba(79, 70, 229, 0.82) 100%) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.26); box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28), var(--pdb-glass-inner) !important; }
+        .west-manual-match-btn:disabled { opacity: 0.65; cursor: progress !important; }
+        .west-match-ctrl { position: relative; display: inline-flex; align-items: center; }
+        .west-auto-match-btn, .west-recheck-unmatched-btn { position: relative; display: inline-flex !important; align-items: center !important; gap: 6px; overflow: hidden; padding-bottom: 6px !important; }
+        .west-auto-match-btn.is-active { background: linear-gradient(180deg, rgba(139, 92, 246, 0.90) 0%, rgba(109, 40, 217, 0.82) 100%) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.26); box-shadow: 0 4px 14px rgba(109, 40, 217, 0.28), var(--pdb-glass-inner) !important; }
+        .west-recheck-unmatched-btn.is-running { background: linear-gradient(180deg, rgba(255, 241, 242, 0.94) 0%, rgba(254, 205, 211, 0.84) 100%) !important; border-color: rgba(244, 63, 94, 0.45) !important; color: #be123c !important; box-shadow: 0 3px 12px rgba(244, 63, 94, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important; }
+        .west-recheck-unmatched-btn.is-finished { background: linear-gradient(180deg, rgba(236, 253, 245, 0.94) 0%, rgba(167, 243, 208, 0.84) 100%) !important; border-color: rgba(34, 197, 94, 0.45) !important; color: #15803d !important; box-shadow: 0 3px 12px rgba(34, 197, 94, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important; }
+        .west-auto-match-indicator, .west-recheck-unmatched-indicator { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; opacity: 0.35; background: #94a3b8; transform: scale(0.8); transition: opacity 0.16s ease, transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease; }
+        .west-auto-match-btn.is-active .west-auto-match-indicator { opacity: 1; background: #27e36a; transform: scale(1); box-shadow: 0 0 6px #27e36a, 0 0 12px rgba(39, 227, 106, 0.85); }
+        .west-recheck-unmatched-btn.is-running .west-recheck-unmatched-indicator { opacity: 1; background: #ff4d5f; transform: scale(1); box-shadow: 0 0 6px #ff4d5f, 0 0 12px rgba(255, 77, 95, 0.85); }
+        .west-recheck-unmatched-btn.is-finished .west-recheck-unmatched-indicator { opacity: 1; background: #27e36a; transform: scale(1); box-shadow: 0 0 6px #27e36a, 0 0 12px rgba(39, 227, 106, 0.85); }
+        .west-match-queue-count { display: none; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0.94; margin-left: 2px; }
+        .west-match-ctrl.is-queue-active .west-match-queue-count, .west-match-ctrl.is-queue-finished .west-match-queue-count { display: inline-flex; }
+        .west-match-queue-progress { position: absolute; left: 8px; right: 8px; bottom: 2px; height: 3px; border-radius: 99px; background: rgba(15, 23, 42, 0.12); overflow: hidden; opacity: 0; pointer-events: none; transition: opacity 0.18s ease; }
+        .west-auto-match-btn.is-active .west-match-queue-progress { background: rgba(255, 255, 255, 0.26); }
+        .west-match-ctrl.is-queue-active .west-match-queue-progress, .west-match-ctrl.is-queue-finished .west-match-queue-progress { opacity: 1; }
+        .west-match-queue-progress-fill { display: block; width: 0; height: 100%; border-radius: inherit; background: #6366f1; transition: width 0.2s ease; }
+        .west-recheck-ctrl .west-match-queue-progress-fill { background: #f43f5e; }
+        .west-match-ctrl.is-queue-finished .west-match-queue-progress-fill { background: #22c55e; }
+        .west-engine-btn { display: inline-flex; align-items: center; justify-content: center; background: var(--pdb-glass-light-bg) !important; border: 1px solid var(--pdb-glass-light-border) !important; border-radius: 10px !important; padding: 6px 13px !important; font-size: 12.5px !important; font-weight: 600 !important; color: #1e293b !important; backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; -webkit-backdrop-filter: blur(var(--pdb-glass-blur)) saturate(var(--pdb-glass-sat)) !important; box-shadow: var(--pdb-glass-light-shadow) !important; transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease !important; }
+        .west-engine-btn:hover { transform: translateY(-1px); background: var(--pdb-glass-light-hover) !important; border-color: rgba(123, 94, 167, 0.45) !important; }
+        .west-engine-btn.active { background: linear-gradient(180deg, rgba(139, 92, 246, 0.90), rgba(109, 40, 217, 0.82)) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 2px rgba(15, 23, 42, 0.28); box-shadow: 0 4px 14px rgba(109, 40, 217, 0.28), var(--pdb-glass-inner) !important; }
+        .west-pl-btn { background: linear-gradient(180deg, rgba(20, 184, 166, 0.90), rgba(13, 148, 136, 0.82)) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); box-shadow: 0 4px 12px rgba(13, 148, 136, 0.24), var(--pdb-glass-inner) !important; }
+        .west-copy-btn { background: linear-gradient(180deg, rgba(79, 112, 226, 0.90), rgba(59, 91, 210, 0.82)) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); box-shadow: 0 4px 12px rgba(59, 91, 210, 0.24), var(--pdb-glass-inner) !important; }
+        #search-subtitle-btn { margin-left: 6px; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); }
+        #search-subtitle-btn:not(.pdb-sub-state-cloud) { background: linear-gradient(180deg, rgba(139, 92, 246, 0.90), rgba(109, 40, 217, 0.82)) !important; box-shadow: 0 4px 12px rgba(109, 40, 217, 0.26), var(--pdb-glass-inner) !important; }
+        #search-subtitle-btn.pdb-sub-state-cloud { background: linear-gradient(180deg, rgba(34, 197, 94, 0.88), rgba(22, 163, 74, 0.80)) !important; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.24), var(--pdb-glass-inner) !important; }
+        .pdb-bm-main-btn { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+        .pdb-bm-drop-btn { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
+        .pdb-bm-btn.pdb-bm-state-local { background: linear-gradient(180deg, rgba(245, 158, 11, 0.90), rgba(217, 119, 6, 0.82)) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); box-shadow: 0 4px 12px rgba(217, 119, 6, 0.24), var(--pdb-glass-inner) !important; }
+        .pdb-bm-btn.pdb-bm-state-cloud { background: linear-gradient(180deg, rgba(34, 197, 94, 0.88), rgba(22, 163, 74, 0.80)) !important; border-color: var(--pdb-glass-rim) !important; color: #fff !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); box-shadow: 0 4px 12px rgba(22, 163, 74, 0.24), var(--pdb-glass-inner) !important; }
+        .zymatch-item-west .buttons button { display: inline-flex; align-items: center; justify-content: center; padding: 6px 13px !important; border-radius: 10px !important; border: 1px solid var(--pdb-glass-rim) !important; color: #fff !important; font-size: 12.5px !important; font-weight: 600 !important; backdrop-filter: blur(12px) saturate(175%) !important; -webkit-backdrop-filter: blur(12px) saturate(175%) !important; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14), var(--pdb-glass-inner) !important; text-shadow: 0 1px 1px rgba(15, 23, 42, 0.24); transition: transform 0.16s ease, filter 0.18s ease, box-shadow 0.2s ease !important; }
+        .zymatch-item-west .buttons button:hover { transform: translateY(-1px); filter: brightness(1.06); opacity: 1 !important; }
+        .zymatch-item-west .buttons .is-rename { background: linear-gradient(180deg, rgba(79, 112, 226, 0.90), rgba(59, 91, 210, 0.82)) !important; }
+        .zymatch-item-west .buttons .is-cover { background: linear-gradient(180deg, rgba(34, 197, 94, 0.88), rgba(22, 163, 74, 0.80)) !important; }
+        .zymatch-item-west .buttons .is-cover.has-cover { background: linear-gradient(180deg, rgba(148, 163, 184, 0.78), rgba(100, 116, 139, 0.72)) !important; }
+        .zymatch-item-west .buttons .is-delviedo, .zymatch-item-west .buttons .is-delfolder { background: linear-gradient(180deg, rgba(244, 63, 94, 0.88), rgba(225, 29, 72, 0.80)) !important; }
+        .zymatch-item-west .buttons .is-clearmatch { background: linear-gradient(180deg, rgba(245, 158, 11, 0.90), rgba(217, 119, 6, 0.82)) !important; }
+        .zymatch-item-west .buttons .is-offline { background: linear-gradient(180deg, rgba(20, 184, 166, 0.90), rgba(13, 148, 136, 0.82)) !important; }
+        .x-match-btn-wide { border: 1px solid var(--pdb-glass-light-border) !important; background: var(--pdb-glass-light-bg) !important; color: #1e293b !important; border-radius: 10px !important; font-weight: 600; backdrop-filter: blur(12px) saturate(165%) !important; -webkit-backdrop-filter: blur(12px) saturate(165%) !important; box-shadow: var(--pdb-glass-light-shadow) !important; }
+        body.filter-mode-matched .w-scene-card:not(:has(.x-west-match:is(.is-success, .is-info, .is-warning, .is-danger))) { display: none !important; }
+        body.filter-mode-unmatched .w-scene-card:has(.x-west-match:is(.is-success, .is-info, .is-warning, .is-danger)) { display: none !important; }
+        html.dark .x-west-wrap, html.dark .west-unified-box { background: linear-gradient(180deg, rgba(30, 41, 59, 0.84), rgba(15, 23, 42, 0.78)) !important; border-color: rgba(255, 255, 255, 0.14) !important; color: #f1f5f9 !important; }
+        html.dark .jav-filter-btn, html.dark #data-manager-btn, html.dark .west-engine-btn, html.dark .x-match-btn-wide { background: linear-gradient(180deg, rgba(51, 65, 85, 0.84), rgba(30, 41, 59, 0.76)) !important; border-color: rgba(255, 255, 255, 0.18) !important; color: #f1f5f9 !important; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important; }
+    `);
 
     const WRAPCLASS = 'x-west-wrap';
     const MATCHTAGCLASS = 'x-west-match';
+    const MATCHGROUPCLASS = 'x-west-match-group';
+    const FORCE_MATCH_CLASS = 'x-west-match-force';
     const OFFLINEBTNCLASS = 'x-west-offline-btn';
     const SCENE_CARD_SELECTOR = '.grid-cols-scene-card .w-scene-card';
+    const MATCH_CHANNEL_NAME = 'PornDB.match115';
+    const MATCH_INSTANCE_ID = (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : `pdb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const MATCH_CHANNEL = typeof BroadcastChannel === 'function' ? new BroadcastChannel(MATCH_CHANNEL_NAME) : null;
+    const AUTO_MATCH_STORAGE_KEY = 'PornDB.match115.autoEnabled';
+    const AUTO_MATCH_EVENT = 'PornDB.match115.autoMatchChanged';
+    const RECHECK_UNMATCHED_EVENT = 'PornDB.match115.recheckUnmatched';
+    const RECHECK_STATUS_EVENT = 'PornDB.match115.recheckStatusChanged';
+    const MATCH_QUEUE_STATUS_EVENT = 'PornDB.match115.queueStatusChanged';
+    const UNKNOWN_TXT = '未检测';
+    const PENDING_TXT = '匹配中';
+    const ERROR_TXT = '匹配失败';
+    const UNMATCHED_TXT = '未找到';
     // [ADD] 你提供的基础大厂名单，脚本内部会自动转成小写+去空格进行兼容匹配
     const DEFAULT_STUDIOS = ["blacked", "blackedraw", "deeper", "tushy", "tushyraw", "vixen", "fansdb", "wowgirls", "angelslove", "manyvids", "hegre", "private", "privatestars"];
     // [ADD] 注入过滤系统底层
     const pornFilter = typeof window.PornFilter !== 'undefined' ? new window.PornFilter(DEFAULT_STUDIOS) : null;
+
+    const isAutoMatchEnabled = () => GM_getValue(AUTO_MATCH_STORAGE_KEY, false) === true;
+
+    const setAutoMatchEnabled = (enabled, { broadcast = true } = {}) => {
+        const value = Boolean(enabled);
+        GM_setValue(AUTO_MATCH_STORAGE_KEY, value);
+        window.dispatchEvent(new CustomEvent(AUTO_MATCH_EVENT, { detail: { enabled: value } }));
+        if (!value) window.dispatchEvent(new CustomEvent(RECHECK_STATUS_EVENT, { detail: { status: 'idle' } }));
+        if (broadcast && MATCH_CHANNEL) {
+            try { MATCH_CHANNEL.postMessage({ sender: MATCH_INSTANCE_ID, type: 'autoMatchChanged', enabled: value }); } catch (e) { }
+        }
+        return value;
+    };
 
     // 2. 基础工具与 115 API 通信模块
     function gmFetch(url, opts = {}) {
@@ -107,7 +225,7 @@
 
     const pornArchiver = new window.PornArchiver({
         safeReq115: window.PornDriveAPI.safeReq115.bind(window.PornDriveAPI), req115: getReq(), updateBtnUI, sleep: window.PornDriveAPI.sleep, rand: window.PornDriveAPI.rand,
-        triggerAutoMatch: () => { if (document.WESTDETAILS) doAutoMatch(document, document.WESTDETAILS); }
+        triggerAutoMatch: () => { if (document.WESTDETAILS) void doAutoMatch(document, document.WESTDETAILS, { force: true, manual: true }); }
     });
     if (pornArchiver.getQueue().length) pornArchiver.scheduleNextPoll(18000, 30000);
 
@@ -132,26 +250,51 @@
             || /(?:-c|_c)$/i.test(base);
     };
 
-    const applyMatchTagState = (item, videos) => {
-        delete item.dataset.westObserved; // 匹配完毕，释放排队锁
-        let node = item.querySelector(`.${MATCHTAGCLASS}`);
-        if (!node) {
-            // 【核心修复】：脱离 Vue 的监控中心（a标签），直接把标签挂在外层 item 卡片上！
+    const ensureMatchTagNodes = (item) => {
+        let group = item.querySelector(`:scope > .${MATCHGROUPCLASS}`);
+        if (!group) {
             item.style.position = 'relative';
-            item.insertAdjacentHTML('beforeend', `<a href="javascript:void(0);" class="tag is-normal ${MATCHTAGCLASS}"></a>`);
-            node = item.querySelector(`.${MATCHTAGCLASS}`);
+            const strayTag = item.querySelector(`:scope > .${MATCHTAGCLASS}`);
+            if (strayTag) strayTag.remove();
+            item.insertAdjacentHTML(
+                'beforeend',
+                `<span class="${MATCHGROUPCLASS}"><a href="javascript:void(0);" class="tag is-unknown ${MATCHTAGCLASS}" data-state="unknown">${UNKNOWN_TXT}</a><button type="button" class="${FORCE_MATCH_CLASS}" title="手动匹配 115" aria-label="手动匹配 115">↻</button></span>`
+            );
+            group = item.querySelector(`:scope > .${MATCHGROUPCLASS}`);
         }
+        return {
+            group,
+            node: group.querySelector(`.${MATCHTAGCLASS}`),
+            forceBtn: group.querySelector(`.${FORCE_MATCH_CLASS}`),
+        };
+    };
 
-        const len = videos.length;
-        const newText = len ? `${len} 部` : '未找到';
+    const setParentCardMatchStatus = (item, status) => {
+        const parentCard = item.closest('.w-scene-card') || item.closest('.west-detail-player');
+        if (parentCard && parentCard.dataset.matchStatus !== status) {
+            parentCard.dataset.matchStatus = status;
+        }
+    };
+
+    const applyMatchTagState = (item, videos = [], { manual = false } = {}) => {
+        if (!item) return;
+        if (!manual && item.dataset.westManualPending) return;
+        delete item.dataset.westObserved;
+        delete item.dataset.westPending;
+
+        const { node, forceBtn } = ensureMatchTagNodes(item);
+        const list = Array.isArray(videos) ? videos : [];
+        const len = list.length;
+        const newText = len ? `${len} 部` : UNMATCHED_TXT;
         let newClass = `tag is-normal ${MATCHTAGCLASS}`;
-        let newTitle = '';
+        let newTitle = '未找到匹配影片；点击或点击右侧 ↻ 手动重新匹配 115';
         let newCid = '';
         let status = 'none';
+        const stateName = len ? 'matched' : 'unmatched';
 
         if (len) {
-            const hasZh = videos.some(v => hasChineseSubtitleTag(v.n));
-            const has4k = videos.some(v => /4k|2160p/i.test(v.n));
+            const hasZh = list.some(v => hasChineseSubtitleTag(v.n));
+            const has4k = list.some(v => /4k|2160p/i.test(v.n));
             let className = 'is-success'; status = 'success';
 
             if (has4k && hasZh) { className = 'is-danger'; status = 'danger'; }
@@ -159,91 +302,271 @@
             else if (has4k) { className = 'is-info'; status = 'info'; }
 
             newClass = `tag ${className} ${MATCHTAGCLASS}`;
-            newTitle = videos.map(v => formatTip(v)).join('\n\n');
-            newCid = String(videos[0].cid);
+            newTitle = list.map(v => formatTip(v)).join('\n\n');
+            newCid = String(list[0].cid || '');
         }
 
         if (node.textContent !== newText) node.textContent = newText;
         if (node.className !== newClass) node.className = newClass;
         if (node.title !== newTitle) node.title = newTitle;
         if (node.dataset.cid !== newCid) node.dataset.cid = newCid;
-        // Keep misses visible: left click redraws local state; right click forces a 115 refresh.
-        if (node.style.opacity !== (len ? '1' : '0.72')) node.style.opacity = len ? '1' : '0.72';
+        if (node.dataset.state !== stateName) node.dataset.state = stateName;
+        if (node.style.opacity !== '') node.style.opacity = '';
 
-        const parentCard = item.closest('.w-scene-card') || item.closest('.west-detail-player');
-        if (parentCard && parentCard.dataset.matchStatus !== status) {
-            parentCard.dataset.matchStatus = status;
+        if (forceBtn) {
+            forceBtn.classList.remove('is-hidden', 'is-loading');
+            forceBtn.disabled = false;
+            forceBtn.title = '手动强制重新匹配 115';
         }
+
+        setParentCardMatchStatus(item, status);
         if (window.PornSubtitle) {
-            void window.PornSubtitle.refreshCardIndicator(item, videos);
+            void window.PornSubtitle.refreshCardIndicator(item, list);
         }
     };
 
-    // 实例化：高并发智能调度引擎
+    const applyMatchTagUnknown = (item, { manual = false } = {}) => {
+        if (!item) return;
+        if (!manual && item.dataset.westManualPending) return;
+        delete item.dataset.westObserved;
+        delete item.dataset.westPending;
+
+        const { node, forceBtn } = ensureMatchTagNodes(item);
+        const newClass = `tag is-unknown ${MATCHTAGCLASS}`;
+        const newTitle = '尚未检测 115 是否存在视频；点击或点击右侧 ↻ 手动匹配 115';
+        if (node.textContent !== UNKNOWN_TXT) node.textContent = UNKNOWN_TXT;
+        if (node.className !== newClass) node.className = newClass;
+        if (node.title !== newTitle) node.title = newTitle;
+        if (node.dataset.cid !== '') node.dataset.cid = '';
+        if (node.dataset.state !== 'unknown') node.dataset.state = 'unknown';
+        if (node.style.opacity !== '') node.style.opacity = '';
+
+        if (forceBtn) {
+            forceBtn.classList.remove('is-hidden', 'is-loading');
+            forceBtn.disabled = false;
+            forceBtn.title = '手动匹配 115';
+        }
+
+        setParentCardMatchStatus(item, 'unknown');
+        if (window.PornSubtitle) {
+            void window.PornSubtitle.refreshCardIndicator(item, []);
+        }
+    };
+
+    const applyMatchTagPending = (item, { manual = false } = {}) => {
+        if (!item) return;
+        if (!manual && item.dataset.westManualPending) return;
+
+        const { node, forceBtn } = ensureMatchTagNodes(item);
+        const newClass = `tag is-pending ${MATCHTAGCLASS}`;
+        if (node.textContent !== PENDING_TXT) node.textContent = PENDING_TXT;
+        if (node.className !== newClass) node.className = newClass;
+        node.title = '正在 115 搜索匹配...';
+        node.dataset.state = 'pending';
+        if (node.style.opacity !== '') node.style.opacity = '';
+
+        if (forceBtn) {
+            forceBtn.classList.remove('is-hidden');
+            forceBtn.classList.add('is-loading');
+            forceBtn.disabled = true;
+            forceBtn.title = '正在匹配 115...';
+        }
+        setParentCardMatchStatus(item, 'pending');
+    };
+
+    const applyMatchTagError = (item, error, fallbackState = null, { manual = false } = {}) => {
+        if (!item) return;
+        if (!manual && item.dataset.westManualPending) return;
+        delete item.dataset.westPending;
+
+        const reason = String(error?.message || '请稍后重试').slice(0, 180);
+        if (fallbackState?.data?.length) {
+            applyMatchTagState(item, fallbackState.data, { manual });
+            const tag = item.querySelector(`.${MATCHTAGCLASS}`);
+            if (tag) tag.title = `本次刷新失败：${reason}\n${tag.title}`;
+            return;
+        }
+
+        const { node, forceBtn } = ensureMatchTagNodes(item);
+        const newClass = `tag is-error ${MATCHTAGCLASS}`;
+        if (node.textContent !== ERROR_TXT) node.textContent = ERROR_TXT;
+        if (node.className !== newClass) node.className = newClass;
+        node.title = `${reason}；点击或点击右侧 ↻ 重试`;
+        node.dataset.cid = '';
+        node.dataset.state = 'error';
+        if (node.style.opacity !== '') node.style.opacity = '';
+
+        if (forceBtn) {
+            forceBtn.classList.remove('is-hidden', 'is-loading');
+            forceBtn.disabled = false;
+            forceBtn.title = '重新尝试匹配 115';
+        }
+        setParentCardMatchStatus(item, 'error');
+    };
+
+    const applyMatchTagFromStoredState = (item, state, options = {}) => {
+        if (!state || (state.needsResolve && !state.data?.length)) {
+            applyMatchTagUnknown(item, options);
+            return;
+        }
+        applyMatchTagState(item, state.data || [], options);
+    };
+
+    const isDisplayedSceneCard = (node) => {
+        if (!(node instanceof Element)) return false;
+        const card = node.matches('.w-scene-card') ? node : node.closest('.w-scene-card');
+        if (!card?.isConnected) return false;
+        if (card.hidden || card.dataset.studioHidden === '1') return false;
+        if (document.body) {
+            if (document.body.classList.contains('filter-mode-matched')) {
+                const tag = card.querySelector(`.${MATCHTAGCLASS}`);
+                if (!tag || !['is-success', 'is-info', 'is-warning', 'is-danger'].some(c => tag.classList.contains(c))) return false;
+            }
+            if (document.body.classList.contains('filter-mode-unmatched')) {
+                const tag = card.querySelector(`.${MATCHTAGCLASS}`);
+                if (tag && ['is-success', 'is-info', 'is-warning', 'is-danger'].some(c => tag.classList.contains(c))) return false;
+            }
+        }
+        for (let current = card; current && current !== document.documentElement; current = current.parentElement) {
+            if (current.hidden) return false;
+            if (current.classList?.contains('west-similar-grid-node') && document.body?.classList.contains('west-similar-collapsed')) return false;
+            const style = window.getComputedStyle ? window.getComputedStyle(current) : null;
+            if (style && (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse')) return false;
+        }
+        return true;
+    };
+
+    const getDisplayedSceneCards = (doc = document) => [...doc.querySelectorAll(SCENE_CARD_SELECTOR)].filter(isDisplayedSceneCard);
+
+    // 实例化：高并发智能调度引擎（支持自动匹配 / 重检未匹配 / 手动直通）
     const pornDispatcher = new window.PornDispatcher({
         getReq,
         getWestCache: (k) => window.PornDriveAPI.getMatchCache(k),
         getMatchState: (k) => window.PornDriveAPI.getMatchState(k),
         commitMatchState: (k, patch) => window.PornDriveAPI.commitMatchState(k, patch),
-        onStateCommitted: (prefixKey) => refreshCardsFromMatchCache(prefixKey, null, { allowEmpty: true }),
+        onStateCommitted: (prefixKey) => {
+            refreshCardsFromMatchCache(prefixKey, null, { allowEmpty: true });
+            notifyMatchCacheChanged(prefixKey);
+        },
+        onQueueStatus: (detail) => {
+            window.dispatchEvent(new CustomEvent(MATCH_QUEUE_STATUS_EVENT, { detail }));
+        },
         setWestCache: (k, v) => window.PornDriveAPI.setMatchCache(k, v),
         applyMatchTagState,
+        applyMatchTagPending,
+        applyMatchTagUnknown,
+        applyMatchTagError,
+        isAutoMatchEnabled,
+        isDisplayedItem: isDisplayedSceneCard,
         sleep: window.PornDriveAPI.sleep
     });
 
-    // 改造：懒加载观察器（真正的按需懒解析）
-    const observer = new IntersectionObserver((entries) => {
-        // 【P1 优化】分批处理：每帧最多同步处理 5 张，其余延后到 requestAnimationFrame
-        const BATCH_MAX = 5;
-        const processBatch = (batch) => {
-            for (let i = 0; i < batch.length; i++) {
-                const entry = batch[i];
-                if (!entry.isIntersecting) continue;
-                const item = entry.target;
-                observer.unobserve(item);
-                delete item.dataset.westObserved;
-
-                const cardId = item.dataset.westCardId;
-                let currentDetails = westFingerprintMap.get(cardId);
-
-                // [MOD] 解析前置到了 bind 函数中，此处直接拦截无效详情
-                if (!currentDetails) {
-                    continue;
-                }
-
-                item.dataset.westQueued = '1';
-                const matchPrefix = currentDetails.matchPrefix || currentDetails.dateStr;
-                item.dataset.westMatchedId = matchPrefix;
-
-                const cachedVideos = window.PornDriveAPI.getMatchCache(matchPrefix);
-                if (cachedVideos) {
-                    applyMatchTagState(item, cachedVideos);
-                } else {
-                    // 【P1 优化】去掉无意义的 requestAnimationFrame 包装，直接调度
-                    pornDispatcher.dispatch(item, currentDetails, true);
-                }
-            }
-        };
-
-        const firstBatch = entries.slice(0, BATCH_MAX);
-        processBatch(firstBatch);
-        if (entries.length > BATCH_MAX) {
-            requestAnimationFrame(() => processBatch(entries.slice(BATCH_MAX)));
-        }
-    }, { threshold: 0.1 }); // [MOD] 阈值调低到 0.1，让卡片刚露头就开始处理，体验更平滑
-
     // 【性能核武】：建一个内存映射表。不管 Vue 怎么销毁重建卡片，只要链接一样，瞬间从内存拿结果！
     const westFingerprintMap = new Map();
+    let recheckSession = null;
+    let recheckStatus = 'idle';
+    const lastQueueStatus = { auto: null, recheck: null };
+    let visibilityQueueScheduled = false;
 
-    // 【CPU 性能核武】：支持全量扫描（首次/SPA）和增量注入（MutationObserver）两种模式
+    const finishRecheckWhenExhausted = () => {
+        if (!recheckSession?.active) return;
+        if (recheckSession.pending > 0) return;
+        recheckSession.active = false;
+        pornDispatcher.setLaneStatus('recheck', 'finished');
+        window.dispatchEvent(new CustomEvent(RECHECK_STATUS_EVENT, { detail: { status: 'finished' } }));
+    };
+
+    const cancelRecheckSession = ({ status = 'idle' } = {}) => {
+        recheckSession = null;
+        pornDispatcher.cancelRecheck();
+        window.dispatchEvent(new CustomEvent(RECHECK_STATUS_EVENT, { detail: { status } }));
+    };
+
+    const collectRecheckCards = (cards) => {
+        if (!recheckSession?.active) return 0;
+        const targets = [...cards].filter(card => {
+            if (!isDisplayedSceneCard(card) || card.dataset.westRecheckSession === recheckSession.id) return false;
+            if (card.dataset.westPending === '1' || card.dataset.westManualPending) return false;
+            const details = getMatchHostDetails(card);
+            if (!details?.isValid) return false;
+            const prefix = details.matchPrefix || details.dateStr;
+            if (!prefix) return false;
+            const state = window.PornDriveAPI.getMatchState(prefix);
+            // 仅重检本次会话开始前就已记录为未找到的影片，避免本轮刚探测出的空结果被重复搜索
+            if (state?.status !== 'unmatched' || state.needsResolve || Number(state.updatedAt || 0) > recheckSession.startedAt) return false;
+            card.dataset.westRecheckSession = recheckSession.id;
+            return true;
+        });
+
+        if (!targets.length) return 0;
+
+        let queuedCount = 0;
+        targets.forEach(card => {
+            const details = getMatchHostDetails(card);
+            if (!details?.isValid) return;
+            const dispatched = pornDispatcher.dispatch(card, details, {
+                force: true,
+                recheck: true,
+                onSettled: () => {
+                    if (recheckSession) recheckSession.pending = Math.max(0, recheckSession.pending - 1);
+                    requestAnimationFrame(finishRecheckWhenExhausted);
+                }
+            });
+            if (dispatched) {
+                queuedCount += 1;
+                recheckSession.pending += 1;
+            } else {
+                delete card.dataset.westRecheckSession;
+            }
+        });
+
+        if (queuedCount > 0) {
+            pornDispatcher.setLaneStatus('recheck', 'running');
+            window.dispatchEvent(new CustomEvent(RECHECK_STATUS_EVENT, { detail: { status: 'running' } }));
+        }
+        return queuedCount;
+    };
+
+    const queueDisplayedAutoCards = () => {
+        pornDispatcher.pruneDisconnected();
+        const displayed = getDisplayedSceneCards(document);
+        if (recheckSession?.active) {
+            collectRecheckCards(displayed);
+            requestAnimationFrame(finishRecheckWhenExhausted);
+        }
+        if (!isAutoMatchEnabled()) return;
+
+        displayed.forEach(card => {
+            if (card.dataset.westPending === '1' || card.dataset.westManualPending) return;
+            const details = getMatchHostDetails(card);
+            if (!details?.isValid) return;
+            const prefix = details.matchPrefix || details.dateStr;
+            if (!prefix) return;
+            const state = window.PornDriveAPI.getMatchState(prefix);
+            if (!state || state.needsResolve) {
+                pornDispatcher.dispatch(card, details, { auto: true });
+            }
+        });
+    };
+
+    const scheduleDisplayedAutoCards = () => {
+        if (visibilityQueueScheduled) return;
+        visibilityQueueScheduled = true;
+        requestAnimationFrame(() => {
+            visibilityQueueScheduled = false;
+            queueDisplayedAutoCards();
+        });
+    };
+
+    // 【CPU 性能核武】：支持全量扫描（首次/SPA）和增量注入；默认仅读取本地缓存水合，绝不自动发起 115 搜索
     function bindWaterfallObserver(doc, cardList) {
         let cards = cardList;
         if (!cards) {
-            // 全量模式：首次加载 / SPA 路由切换
-            cards = doc.querySelectorAll('.grid-cols-scene-card .w-scene-card'); // [MOD] 去掉属性选择器，统一在内部用 href 校验
+            cards = doc.querySelectorAll(SCENE_CARD_SELECTOR);
         }
         if (!cards.length) return;
 
+        let hasHydratedCards = false;
         cards.forEach(item => {
             const aNode = item.querySelector('a[href*="/scenes/"]');
             const cardId = aNode ? aNode.getAttribute('href') : null;
@@ -256,28 +579,36 @@
             // [MOD] 复用的节点必须清空旧匹配标签和排队状态
             delete item.dataset.westObserved;
             delete item.dataset.westQueued;
-            const oldTag = item.querySelector('.x-west-match');
+            delete item.dataset.westPending;
+            delete item.dataset.westManualUid;
+            delete item.dataset.westManualPending;
+            delete item.dataset.westRecheckSession;
+            const oldGroup = item.querySelector(`.${MATCHGROUPCLASS}`);
+            if (oldGroup) oldGroup.remove();
+            const oldTag = item.querySelector(`.${MATCHTAGCLASS}`);
             if (oldTag) oldTag.remove();
 
-            // 依赖 Filter 极速打标器的结果，如果是杂牌，直接拒绝进入 115 队列
-            if (item.dataset.studioHidden === '1') {
-                return;
-            }
-
             // [MOD] 核心修复 2：提前解析校验，如果是还没渲染完的空卡片，取消锁定留给下次 Mutation 重试，杜绝卡死！
-            let details = window.PornParser.parseWaterfallDetails(item);
+            const details = window.PornParser.parseWaterfallDetails(item);
             if (!details.isValid) {
                 delete item.dataset.westProcessed;
                 return;
             }
             westFingerprintMap.set(cardId, details);
 
-            // 分发通行证，排队锁，直接扔进懒加载队列
+            const matchPrefix = details.matchPrefix || details.dateStr;
             item.dataset.westCardId = cardId;
-            item.dataset.westMatchedId = details.matchPrefix || details.dateStr;
-            item.dataset.westObserved = '1';
-            observer.observe(item);
+            item.dataset.westMatchedId = matchPrefix;
+
+            // 仅做本地缓存水合：无缓存显示“未检测”，有缓存立即显示命中/未找到，零 115 网络请求
+            const storedState = window.PornDriveAPI.getMatchState(matchPrefix);
+            applyMatchTagFromStoredState(item, storedState);
+            hasHydratedCards = true;
         });
+
+        if (hasHydratedCards && (isAutoMatchEnabled() || recheckSession?.active)) {
+            scheduleDisplayedAutoCards();
+        }
     }
 
     const getCardMatchPrefix = (card) => {
@@ -306,9 +637,87 @@
         return westFingerprintMap.get(cardId) || window.PornParser.parseWaterfallDetails(host);
     };
 
-    // Match tags deliberately own their click surfaces: local redraw on left click,
-    // remote verification on right click. This also prevents unrelated card menus.
+    const queueManualCardMatch = async (host, details) => {
+        if (!host) return;
+        if (host.classList?.contains('west-detail-player')) {
+            const detailData = details || document.WESTDETAILS;
+            if (detailData?.isValid) await doAutoMatch(document, detailData, { force: true, manual: true });
+            return;
+        }
+
+        const resolvedDetails = details?.isValid ? details : getMatchHostDetails(host);
+        if (!resolvedDetails?.isValid) return;
+
+        const prefix = resolvedDetails.matchPrefix || resolvedDetails.dateStr;
+        if (!prefix) return;
+
+        const { forceBtn } = ensureMatchTagNodes(host);
+        const fallbackState = window.PornDriveAPI.getMatchState(prefix);
+        const expectedRevision = fallbackState?.revision || 0;
+
+        // 单卡手动匹配独立直通：取消同前缀后台队列任务，绕过自动队列与跨标签限流槽
+        pornDispatcher.cancelForPrefix(prefix, { resetUI: false });
+
+        const requestId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : `manual_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        host.dataset.westManualUid = requestId;
+        host.dataset.westManualPending = requestId;
+        delete host.dataset.westPending;
+
+        applyMatchTagPending(host, { manual: true });
+
+        try {
+            const videos = await pornDispatcher.withTimeout(
+                pornDispatcher.findVideos(resolvedDetails, { manual: true }),
+                '115 手动匹配请求超时'
+            );
+            if (host.dataset.westManualUid !== requestId) return;
+
+            const result = window.PornDriveAPI.commitMatchState(prefix, {
+                data: videos,
+                status: videos.length ? 'matched' : 'unmatched',
+                source: 'manual',
+                needsResolve: false,
+                expectedRevision,
+            });
+            const finalState = result.state || window.PornDriveAPI.getMatchState(prefix);
+            delete host.dataset.westManualPending;
+            applyMatchTagFromStoredState(host, finalState, { manual: true });
+            refreshCardsFromMatchCache(prefix, host, { allowEmpty: true });
+            if (result.committed) notifyMatchCacheChanged(prefix);
+        } catch (err) {
+            if (host.dataset.westManualUid !== requestId) return;
+            delete host.dataset.westManualPending;
+            applyMatchTagError(host, err, fallbackState, { manual: true });
+            console.warn('[PornDB-115] manual card match failed', err?.message || err);
+        } finally {
+            if (host.dataset.westManualUid === requestId) {
+                delete host.dataset.westManualUid;
+                delete host.dataset.westManualPending;
+                delete host.dataset.westPending;
+                if (forceBtn) {
+                    forceBtn.disabled = false;
+                    forceBtn.classList.remove('is-loading');
+                }
+            }
+        }
+    };
+
+    // 单卡交互：点击 ↻ 立即强制重匹配；未检测/未找到/失败状态下左键直接手动匹配；右键任何状态均强制手动匹配
     document.addEventListener('click', (event) => {
+        const forceBtn = event.target.closest(`.${FORCE_MATCH_CLASS}`);
+        if (forceBtn) {
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+            if (forceBtn.disabled) return;
+            const host = forceBtn.closest('.w-scene-card, .west-detail-player');
+            const details = getMatchHostDetails(host);
+            if (host && details?.isValid) void queueManualCardMatch(host, details);
+            return;
+        }
+
         const tag = event.target.closest(`.${MATCHTAGCLASS}`);
         if (!tag) return;
         event.preventDefault();
@@ -317,7 +726,15 @@
         const host = tag.closest('.w-scene-card, .west-detail-player');
         const detailState = getMatchHostDetails(host);
         const prefixKey = detailState?.matchPrefix || detailState?.dateStr || getCardMatchPrefix(host);
-        if (prefixKey) refreshCardsFromMatchCache(prefixKey, host, { allowEmpty: true });
+
+        if (tag.dataset.state === 'pending') return;
+        if (tag.dataset.state === 'matched') {
+            if (prefixKey) refreshCardsFromMatchCache(prefixKey, host, { allowEmpty: true });
+            return;
+        }
+        if (host && detailState?.isValid) {
+            void queueManualCardMatch(host, detailState);
+        }
     }, true);
 
     document.addEventListener('contextmenu', (event) => {
@@ -328,19 +745,24 @@
         event.stopImmediatePropagation();
         const host = tag.closest('.w-scene-card, .west-detail-player');
         const details = getMatchHostDetails(host);
-        if (host && details?.isValid) pornDispatcher.dispatch(host, details, true);
+        if (host && details?.isValid) void queueManualCardMatch(host, details);
     }, true);
 
     const quickViewChangedPrefixes = new Set();
 
     const notifyMatchCacheChanged = (prefixKey) => {
         if (!prefixKey) return;
+        const revision = window.PornDriveAPI.getMatchState(prefixKey)?.revision || 0;
+        const payload = { sender: MATCH_INSTANCE_ID, type: 'West_MatchState_Updated', detail: { prefixKey, revision } };
         if (window.self !== window.top && window.parent) {
-            window.parent.postMessage({ type: 'West_MatchState_Updated', detail: { prefixKey, revision: window.PornDriveAPI.getMatchState(prefixKey)?.revision || 0 } }, location.origin);
+            window.parent.postMessage(payload, location.origin);
+        }
+        if (MATCH_CHANNEL) {
+            try { MATCH_CHANNEL.postMessage(payload); } catch (e) { }
         }
     };
 
-    const refreshCardsFromMatchCache = (prefixKey, sourceCard = null, { allowEmpty = false } = {}) => {
+    const refreshCardsFromMatchCache = (prefixKey, sourceCard = null, { allowEmpty = false, forceManual = false } = {}) => {
         if (!prefixKey || typeof window.PornDriveAPI === 'undefined') return;
 
         const cards = [];
@@ -354,42 +776,279 @@
         document.querySelectorAll(SCENE_CARD_SELECTOR).forEach(card => {
             if (getCardMatchPrefix(card) === prefixKey) pushCard(card);
         });
+        const detailPlayer = document.querySelector('.west-detail-player');
+        if (detailPlayer && (document.WESTDETAILS?.matchPrefix || document.WESTDETAILS?.dateStr) === prefixKey) {
+            pushCard(detailPlayer);
+        }
         if (!cards.length) return;
 
         window.PornDriveAPI.clearMatchStateMemory(prefixKey);
         const latestState = window.PornDriveAPI.getMatchState(prefixKey);
         if (!latestState && !allowEmpty) return;
-        const latestCache = latestState?.data || [];
 
         cards.forEach(card => {
-            if (typeof pornDispatcher !== 'undefined') pornDispatcher.applyMatchTagState(card, latestCache);
-            else applyMatchTagState(card, latestCache);
-            if (window.PornSubtitle) void window.PornSubtitle.refreshCardIndicator(card, latestCache, { force: true });
+            if (forceManual) {
+                delete card.dataset.westManualUid;
+                delete card.dataset.westManualPending;
+            }
+            applyMatchTagFromStoredState(card, latestState, { manual: forceManual });
+            if (window.PornSubtitle && latestState?.data?.length) {
+                void window.PornSubtitle.refreshCardIndicator(card, latestState.data, { force: true });
+            }
         });
     };
 
-    // 6. 详情页智能控制台注入与深度匹配 (终极防污染 + 智能洗白缓存版)
-    async function doAutoMatch(doc, details) {
-        const req = getReq(); if (!req) return;
-        const listNode = doc.querySelector('.west-match-list'), statusNode = doc.querySelector('.west-match-status');
-        if (!listNode || !statusNode) return;
-        if (!details.isValid) { statusNode.textContent = "页面特征解析失败"; return; }
+    // 5. 页面操作栏与详情控制台的「自动匹配 / 重检未匹配」控件
+    const buildQueueProgressElements = (btn, lane) => {
+        const count = document.createElement('span');
+        count.className = `west-match-queue-count west-${lane}-queue-count`;
+        const track = document.createElement('span');
+        track.className = 'west-match-queue-progress';
+        const fill = document.createElement('span');
+        fill.className = 'west-match-queue-progress-fill';
+        track.appendChild(fill);
+        btn.appendChild(count);
+        btn.appendChild(track);
+        return { count, track, fill };
+    };
 
-        statusNode.textContent = "正在 115 深度搜索...";
+    const updateQueueControlUI = (doc, detail) => {
+        const lane = detail?.lane;
+        if (lane !== 'auto' && lane !== 'recheck') return;
+        const { status = 'idle', total = 0, completed = 0, failed = 0 } = detail || {};
+        const active = total > 0 && status !== 'idle' && status !== 'cancelled';
+        const pct = total ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+        const prefix = lane === 'auto' ? `检测 ${completed}/${total}` : `重检 ${completed}/${total}`;
+        const label = active ? `${prefix}${failed ? ` · 失败 ${failed}` : ''}` : '';
+
+        doc.querySelectorAll(`.west-${lane}-ctrl`).forEach(wrap => {
+            const count = wrap.querySelector(`.west-${lane}-queue-count`);
+            const fill = wrap.querySelector('.west-match-queue-progress-fill');
+            if (count) count.textContent = label;
+            if (fill) fill.style.width = `${pct}%`;
+            wrap.classList.toggle('is-queue-active', active);
+            wrap.classList.toggle('is-queue-finished', status === 'finished' && total > 0);
+            wrap.title = active ? `${prefix}${failed ? `（失败 ${failed}）` : ''}` : '';
+        });
+    };
+
+    const renderAutoToggleButtons = (doc, enabled) => {
+        doc.querySelectorAll('.west-auto-match-btn').forEach(btn => {
+            btn.classList.toggle('is-active', enabled);
+            btn.setAttribute('aria-pressed', String(enabled));
+            btn.title = enabled ? '自动匹配已开启：点击关闭并停止后台检测' : '当前为手动匹配模式：点击开启自动匹配';
+        });
+    };
+
+    const renderRecheckButtons = (doc, status) => {
+        doc.querySelectorAll('.west-recheck-unmatched-btn').forEach(btn => {
+            btn.classList.toggle('is-running', status === 'running' || status === 'waiting');
+            btn.classList.toggle('is-finished', status === 'finished');
+            btn.title = status === 'running'
+                ? '正在重检当前页未找到的影片，再次点击可取消'
+                : '重新检测当前页已缓存为“未找到”的影片';
+        });
+    };
+
+    const createAutoMatchControl = (doc, id) => {
+        const wrap = doc.createElement('span');
+        wrap.className = 'west-match-ctrl west-auto-ctrl';
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.id = id;
+        btn.className = 'jav-filter-btn west-auto-match-btn';
+        const text = doc.createElement('span');
+        text.textContent = '自动匹配';
+        const dot = doc.createElement('span');
+        dot.className = 'west-auto-match-indicator';
+        dot.setAttribute('aria-hidden', 'true');
+        btn.appendChild(text);
+        btn.appendChild(dot);
+        buildQueueProgressElements(btn, 'auto');
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setAutoMatchEnabled(!isAutoMatchEnabled());
+        });
+        wrap.appendChild(btn);
+        return wrap;
+    };
+
+    const createRecheckControl = (doc, id) => {
+        const wrap = doc.createElement('span');
+        wrap.className = 'west-match-ctrl west-recheck-ctrl';
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.id = id;
+        btn.className = 'jav-filter-btn west-recheck-unmatched-btn';
+        const text = doc.createElement('span');
+        text.textContent = '重检未匹配';
+        const dot = doc.createElement('span');
+        dot.className = 'west-recheck-unmatched-indicator';
+        dot.setAttribute('aria-hidden', 'true');
+        btn.appendChild(text);
+        btn.appendChild(dot);
+        buildQueueProgressElements(btn, 'recheck');
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            window.dispatchEvent(new CustomEvent(RECHECK_UNMATCHED_EVENT));
+        });
+        wrap.appendChild(btn);
+        return wrap;
+    };
+
+    const ensureMatchControls = (doc) => {
+        const group = doc.getElementById('jav-filter-group') || window.PornDOMTweaks?.getOrCreateActionBar(doc);
+        if (group) {
+            if (!doc.getElementById('west-auto-match-btn')) {
+                group.appendChild(createAutoMatchControl(doc, 'west-auto-match-btn'));
+            }
+            if (doc.querySelector(SCENE_CARD_SELECTOR) && !doc.getElementById('west-recheck-unmatched-btn')) {
+                group.appendChild(createRecheckControl(doc, 'west-recheck-unmatched-btn'));
+            }
+        }
+
+        const consoleActions = doc.querySelector('.west-console-actions');
+        if (consoleActions && !doc.getElementById('west-detail-auto-match-btn')) {
+            consoleActions.appendChild(createAutoMatchControl(doc, 'west-detail-auto-match-btn'));
+        }
+
+        renderAutoToggleButtons(doc, isAutoMatchEnabled());
+        renderRecheckButtons(doc, recheckStatus);
+        if (lastQueueStatus.auto) updateQueueControlUI(doc, lastQueueStatus.auto);
+        if (lastQueueStatus.recheck) updateQueueControlUI(doc, lastQueueStatus.recheck);
+    };
+
+    window.addEventListener(MATCH_QUEUE_STATUS_EVENT, ({ detail }) => {
+        if (detail?.lane === 'auto' || detail?.lane === 'recheck') {
+            lastQueueStatus[detail.lane] = detail;
+        }
+        updateQueueControlUI(document, detail);
+    });
+    window.addEventListener(RECHECK_STATUS_EVENT, ({ detail }) => {
+        recheckStatus = detail?.status || 'idle';
+        renderRecheckButtons(document, recheckStatus);
+    });
+    window.addEventListener(AUTO_MATCH_EVENT, ({ detail }) => {
+        const enabled = Boolean(detail?.enabled);
+        renderAutoToggleButtons(document, enabled);
+        if (enabled) {
+            queueDisplayedAutoCards();
+            const wrap = document.querySelector(`.${WRAPCLASS}`);
+            const detailBtn = wrap?.querySelector('#west-detail-match-btn');
+            if (document.WESTDETAILS?.isValid && detailBtn?.dataset.waitingManual === '1') {
+                void doAutoMatch(document, document.WESTDETAILS, { force: false });
+            }
+        } else {
+            cancelRecheckSession({ status: 'idle' });
+            pornDispatcher.cancelAuto();
+        }
+    });
+
+    window.addEventListener(RECHECK_UNMATCHED_EVENT, () => {
+        if (recheckSession?.active) {
+            cancelRecheckSession({ status: 'idle' });
+            return;
+        }
+        recheckSession = {
+            id: (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : `recheck_${Date.now()}`,
+            startedAt: Date.now(),
+            active: true,
+            pending: 0,
+        };
+        const queued = collectRecheckCards(getDisplayedSceneCards(document));
+        if (!queued) {
+            recheckSession.active = false;
+            pornDispatcher.resetLaneStats('recheck', 'idle');
+            window.dispatchEvent(new CustomEvent(RECHECK_STATUS_EVENT, { detail: { status: 'finished' } }));
+            getGrant()?.notify({ status: 'info', msg: '当前页面没有需要重检的“未找到”影片' });
+            return;
+        }
+        requestAnimationFrame(finishRecheckWhenExhausted);
+    });
+
+    window.addEventListener('PornDB.filter.visibilityChanged', () => {
+        pornDispatcher.pruneDisconnected();
+        if (isAutoMatchEnabled() || recheckSession?.active) scheduleDisplayedAutoCards();
+    });
+
+    let lastRiskNotifyAt = 0;
+    window.addEventListener('PornPack115RiskPaused', ({ detail }) => {
+        if (isAutoMatchEnabled()) setAutoMatchEnabled(false);
+        else cancelRecheckSession({ status: 'idle' });
+        const now = Date.now();
+        if (now - lastRiskNotifyAt > 10000) {
+            lastRiskNotifyAt = now;
+            getGrant()?.notify({ status: 'warn', msg: `115 触发风控限制，已自动暂停批量匹配：${detail?.reason || '请完成验证后重试'}` });
+        }
+    });
+
+    // 6. 详情页智能控制台注入与深度匹配 (默认手动匹配 + 缓存优先 + 智能洗白)
+    async function doAutoMatch(doc, details, options = {}) {
+        const opts = typeof options === 'boolean' ? { force: options, manual: options } : (options || {});
+        const { force = false, manual = false } = opts;
+        const req = getReq(); if (!req) return;
+        const wrap = doc.querySelector(`.${WRAPCLASS}`);
+        const listNode = doc.querySelector('.west-match-list'), statusNode = doc.querySelector('.west-match-status');
+        const matchBtn = doc.querySelector('#west-detail-match-btn');
+        if (!listNode || !statusNode) return;
+        if (!details || !details.isValid) { statusNode.textContent = "页面特征解析失败"; return; }
+
+        const cacheKey = details.matchPrefix || details.dateStr;
+        const playerWrap = doc.querySelector('video:not(.x-data18-thumb-video)')?.parentElement;
+        if (playerWrap) playerWrap.classList.add('west-detail-player');
+
+        window.PornDriveAPI.clearMatchStateMemory(cacheKey);
+        const cachedState = window.PornDriveAPI.getMatchState(cacheKey);
+        const hasResolvedCache = Boolean(cachedState && !cachedState.needsResolve);
+        const searchedRemotely = force || !hasResolvedCache;
+
+        // 默认手动模式：未缓存且未开启自动匹配时，仅显示“未检测”，绝不主动发起 115 搜索
+        if (!force && !hasResolvedCache && !isAutoMatchEnabled()) {
+            if (cachedState?.data?.length) {
+                if (playerWrap) applyMatchTagState(playerWrap, cachedState.data, { manual: true });
+            } else if (playerWrap) {
+                applyMatchTagUnknown(playerWrap, { manual: true });
+            }
+            statusNode.innerHTML = `<span style="color: #6875c8; font-weight: 600;">未检测（手动模式，点击右侧按钮从 115 匹配）</span>`;
+            listNode.innerHTML = '';
+            if (matchBtn) {
+                matchBtn.disabled = false;
+                matchBtn.textContent = '手动匹配 115';
+                matchBtn.dataset.waitingManual = '1';
+            }
+            return;
+        }
+
+        const requestId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : `detail_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        if (wrap) wrap.dataset.matchRequestId = requestId;
+        if (matchBtn) {
+            delete matchBtn.dataset.waitingManual;
+            if (searchedRemotely) {
+                matchBtn.disabled = true;
+                matchBtn.textContent = '匹配中...';
+            }
+        }
+
+        const expectedRevision = cachedState?.revision || 0;
+        if (searchedRemotely) {
+            pornDispatcher.cancelForPrefix(cacheKey, { resetUI: false });
+            statusNode.innerHTML = `<span style="display: inline-flex; align-items: center; color: #5c6f91;">${window.PornUIAssets.icons.spinner14}正在 115 深度搜索...</span>`;
+            if (playerWrap) applyMatchTagPending(playerWrap, { manual: true, keepForceVisible: Boolean(cachedState?.data?.length) });
+        }
+
         try {
             let videos = [];
-            const cacheKey = details.matchPrefix || details.dateStr;
-            const cachedState = window.PornDriveAPI.getMatchState(cacheKey);
-            const expectedRevision = cachedState?.revision || 0;
-            let searchedRemotely = !cachedState || cachedState.needsResolve;
 
-            // A resolved hit or miss is final for normal browsing. needsResolve is an internal offline repair flag.
             if (!searchedRemotely) {
-                videos = cachedState.data;
+                videos = [...(cachedState.data || [])];
             } else {
                 const tKw = details.titleKeyword || '';
                 const firstActor = (details.actors && details.actors.length > 0) ? details.actors[0] : (details.actor !== 'Unknown_Actor' ? details.actor.split('&')[0].trim() : '');
-                
+
                 // [MOD] 精确组合策略：优先匹配标准格式，匹配失败则用“演员+标题”降级搜
                 const aliasPrefixes = (details.makerAliases || [])
                     .map(alias => details.dateStr ? `${alias}.${details.dateStr}` : alias)
@@ -401,32 +1060,38 @@
                 ])];
                 const safeKw = (str) => String(str || '').replace(/[^a-zA-Z0-9\u4e00-\u9fa5\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
-                for (let kw of searchStrategies) {
-                if (!kw || kw.trim().length < 3) continue;
-                let cleanKw = safeKw(kw); // 使用极简净化
-                if (cleanKw.length < 3) continue;
-                
-                const response = await req.filesSearchAllVideos(cleanKw);
-                if (response?.state === false) throw new Error(response.error_msg || '115 \u641c\u7d22\u63a5\u53e3\u5f02\u5e38');
-                videos = window.PornMatcher.getMatchedVideos(response?.data || [], details);
-                if (videos.length > 0) break;
-            }
+                const runStrategies = async () => {
+                    for (let kw of searchStrategies) {
+                        if (!kw || kw.trim().length < 3) continue;
+                        let cleanKw = safeKw(kw); // 使用极简净化
+                        if (cleanKw.length < 3) continue;
+
+                        const data = await pornDispatcher.searchVideosRaw(cleanKw, { manual: manual || force });
+                        const matched = window.PornMatcher.getMatchedVideos(data, details);
+                        if (matched.length > 0) return matched;
+                    }
+                    return [];
+                };
+
+                videos = await pornDispatcher.withTimeout(runStrategies(), '115 详情页匹配请求超时');
             }
 
-            // [ADD] 开始：追加智能排序逻辑，强制将已经刮削归档的视频置顶第一位
+            if (wrap && wrap.dataset.matchRequestId !== requestId) return;
+
             if (searchedRemotely) {
                 const result = window.PornDriveAPI.commitMatchState(cacheKey, {
                     data: videos,
                     status: videos.length ? 'matched' : 'unmatched',
-                    source: 'search',
+                    source: manual || force ? 'manual' : 'search',
                     needsResolve: false,
                     expectedRevision,
                 });
                 // A newer offline/delete mutation wins over this older search response.
-                videos = result.state?.data || videos;
+                videos = [...(result.state?.data || videos)];
                 if (result.committed) notifyMatchCacheChanged(cacheKey);
             }
 
+            // [ADD] 追加智能排序逻辑，强制将已经刮削归档的视频置顶第一位
             videos.sort((a, b) => {
                 const getArchiveScore = (item) => {
                     let score = 0;
@@ -454,10 +1119,8 @@
                 // 只有状态不同时才干预排序，否则保持匹配度原顺序不变
                 return scoreA !== scoreB ? scoreB - scoreA : 0;
             });
-            // [ADD] 结束
 
-            const playerWrap = doc.querySelector('video:not(.x-data18-thumb-video)')?.parentElement;
-            if (playerWrap) { playerWrap.classList.add('west-detail-player'); applyMatchTagState(playerWrap, videos); }
+            if (playerWrap) applyMatchTagState(playerWrap, videos, { manual: true });
 
             // Use the canonical archive name rather than the source-provider
             // label in the button hint and the actual offline destination.
@@ -487,6 +1150,11 @@
                 }
                 listNode.innerHTML = htmlFragments.join('');
 
+                // 立即刷新书签 / 字幕 / NFO 按钮的云端存在状态
+                if (window.PornBookmark) window.PornBookmark.ensureButtonExists();
+                if (window.PornSubtitle) window.PornSubtitle.ensureButtonExists();
+                if (window.PornNFOGenerator) window.PornNFOGenerator.ensureButtonExists();
+
                 // [ADD] 绑定清除匹配按钮：从缓存读取→过滤→同步写回，与删视频/删文件夹的逻辑一致
                 listNode.querySelectorAll('.is-clearmatch').forEach(btn => {
                     btn.addEventListener('click', (ev) => {
@@ -505,8 +1173,8 @@
                         const idx = videos.findIndex(v => String(v.fid) === targetFid);
                         if (idx !== -1) videos.splice(idx, 1);
                         // 更新播放器卡片边框状态
-                        const playerWrap = doc.querySelector('video:not(.x-data18-thumb-video)')?.parentElement;
-                        if (playerWrap) applyMatchTagState(playerWrap, cachedVideos);
+                        const curPlayerWrap = doc.querySelector('video:not(.x-data18-thumb-video)')?.parentElement;
+                        if (curPlayerWrap) applyMatchTagState(curPlayerWrap, cachedVideos, { manual: true });
                         // 移除该条 DOM
                         const itemNode = btn.closest('.zymatch-item-west');
                         if (itemNode) itemNode.remove();
@@ -523,12 +1191,11 @@
                     });
                 });
 
-                // Remote outcomes were committed above; cached matched and unmatched states are both durable.
-
                 // 3. 后台串行队列：洗白污染数据，补齐缺失数据
                 (async () => {
                     let hasNewData = false;
                     for (let i = 0; i < videos.length; i++) {
+                        if (wrap && wrap.dataset.matchRequestId !== requestId) return;
                         let item = videos[i];
                         let needWait = false;
 
@@ -538,6 +1205,7 @@
                         if (isFakePath) {
                             try {
                                 const path = await window.PornDriveAPI.fetchRealChinesePath(item.cid);
+                                if (wrap && wrap.dataset.matchRequestId !== requestId) return;
                                 // 只有 115 真正返回了内容，才允许写入 realPath，坚决不存临时兜底词
                                 if (path && path !== '') {
                                     item.realPath = path;
@@ -554,6 +1222,7 @@
                         if (item.coverDetectionVersion !== 2) {
                             try {
                                 const filesRes = await req.filesAll(item.cid);
+                                if (wrap && wrap.dataset.matchRequestId !== requestId) return;
                                 item.hasCover = !!filesRes?.data?.some(f => /(?:^|[._\s-])cover\.(?:jpe?g|png|webp|gif)$/i.test(String(f.n || '')));
                                 item.coverDetectionVersion = 2;
 
@@ -572,6 +1241,7 @@
                         if (needWait) await new Promise(r => setTimeout(r, 400));
                     }
 
+                    if (wrap && wrap.dataset.matchRequestId !== requestId) return;
                     // 如果洗白成功拿到了真正的中文目录，彻底覆盖旧的脏缓存
                     if (hasNewData) {
                         // [MOD] 必须使用 fid (文件唯一ID) 过滤！如果用 cid 会导致同目录下已清除的视频复活！
@@ -589,7 +1259,20 @@
                 statusNode.innerHTML = `<span style="display: inline-flex; align-items: center; color: #dc3545;">${window.PornUIAssets.icons.fail14} 未找到相关影片</span>`;
                 listNode.innerHTML = '';
             }
-        } catch (err) { statusNode.textContent = "搜索失败"; }
+            if (matchBtn && (!wrap || wrap.dataset.matchRequestId === requestId)) {
+                matchBtn.disabled = false;
+                matchBtn.textContent = '重新匹配 115';
+            }
+        } catch (err) {
+            if (wrap && wrap.dataset.matchRequestId !== requestId) return;
+            const reason = String(err?.message || '请稍后重试').slice(0, 160);
+            statusNode.innerHTML = `<span style="display: inline-flex; align-items: center; color: #dc3545;">${window.PornUIAssets.icons.fail14} 匹配失败：${reason}</span>`;
+            if (playerWrap) applyMatchTagError(playerWrap, err, cachedState, { manual: true });
+            if (matchBtn) {
+                matchBtn.disabled = false;
+                matchBtn.textContent = '重试匹配 115';
+            }
+        }
     }
 
     const ensureWestPanel = (doc) => {
@@ -606,6 +1289,17 @@
         targetContainer.insertAdjacentHTML('beforebegin', window.PornUIAssets.templates.smartConsoleWrapper());
 
         doc.WESTDETAILS = details;
+        const detailMatchBtn = doc.querySelector('#west-detail-match-btn');
+        if (detailMatchBtn) {
+            detailMatchBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (detailMatchBtn.disabled) return;
+                void doAutoMatch(doc, doc.WESTDETAILS || details, { force: true, manual: true });
+            });
+        }
+        ensureMatchControls(doc);
+
         const magnetSlot = doc.querySelector('.west-magnet-slot');
 
         if (magnetSlot) {
@@ -613,7 +1307,7 @@
             const unifiedWidget = magnetUI.createMagnetWidget(details);
             magnetSlot.appendChild(unifiedWidget);
         }
-        doAutoMatch(doc, details);
+        void doAutoMatch(doc, details, { force: false });
     };
 
     const syncMatchCacheFromDirectory = async (details, cid, fallbackVideos = []) => {
@@ -881,7 +1575,7 @@
                 }
 
                 const playerWrap = doc.querySelector('.west-detail-player');
-                if (playerWrap) applyMatchTagState(playerWrap, cachedVideos);
+                if (playerWrap) applyMatchTagState(playerWrap, cachedVideos, { manual: true });
             }
             notifyMatchCacheChanged(realKey);
         }
@@ -932,11 +1626,17 @@
 
         if (document.WESTDETAILS) document.WESTDETAILS.url = location.href;
 
+        // 路由切换时清理旧页面的批量排队任务，避免后台继续消耗 115 搜索配额
+        pornDispatcher.cancelAuto();
+        cancelRecheckSession({ status: 'idle' });
+        pornDispatcher.resetLaneStats('auto', 'idle');
+
         // [MOD] 必须在 bindWaterfallObserver 之前清空旧指纹！顺序不能反，否则会把新录入的卡片指纹也干掉
         if (typeof westFingerprintMap !== 'undefined') westFingerprintMap.clear();
 
         ensureWestPanel(document);
         bindWaterfallObserver(document);
+        ensureMatchControls(document);
     };
     window.addEventListener('popstate', handleSPAChange); window.addEventListener('SPA_URL_CHANGE', handleSPAChange);
 
@@ -962,29 +1662,54 @@
         });
     };
     window.addEventListener('West_Subtitle_Uploaded', (e) => refreshSubtitleIndicatorsForCid(e.detail?.cid));
-    window.addEventListener('message', (e) => {
-        if (e.origin !== location.origin) return;
-        if (e.data?.type === 'West_Subtitle_Uploaded') {
-            refreshSubtitleIndicatorsForCid(e.data.detail?.cid);
-        } else if (e.data?.type === 'West_MatchState_Updated' || e.data?.type === 'West_MatchCache_Updated') {
-            const prefixKey = e.data.detail?.prefixKey;
-            const incomingRevision = Number(e.data.detail?.revision || 0);
+
+    const handleCrossFrameMatchSync = (data) => {
+        if (!data || data.sender === MATCH_INSTANCE_ID) return;
+        if (data.type === 'autoMatchChanged') {
+            setAutoMatchEnabled(Boolean(data.enabled), { broadcast: false });
+            return;
+        }
+        if (data.type === 'West_Subtitle_Uploaded') {
+            refreshSubtitleIndicatorsForCid(data.detail?.cid);
+            return;
+        }
+        if (data.type === 'West_MatchState_Updated' || data.type === 'West_MatchCache_Updated') {
+            const prefixKey = data.detail?.prefixKey;
+            if (!prefixKey) return;
+            const incomingRevision = Number(data.detail?.revision || 0);
             const localRevision = window.PornDriveAPI.getMatchState(prefixKey)?.revision || 0;
             if (incomingRevision && incomingRevision < localRevision) return;
-            if (prefixKey) quickViewChangedPrefixes.add(prefixKey);
-            refreshCardsFromMatchCache(prefixKey, null, { allowEmpty: true });
+            pornDispatcher.cancelForPrefix(prefixKey, { resetUI: false });
+            quickViewChangedPrefixes.add(prefixKey);
+            refreshCardsFromMatchCache(prefixKey, null, { allowEmpty: true, forceManual: true });
+            const activeDetailPrefix = document.WESTDETAILS?.matchPrefix || document.WESTDETAILS?.dateStr;
+            if (activeDetailPrefix && activeDetailPrefix === prefixKey && document.querySelector(`.${WRAPCLASS}`)) {
+                void doAutoMatch(document, document.WESTDETAILS, { force: false });
+            }
         }
+    };
+
+    window.addEventListener('message', (e) => {
+        if (e.origin !== location.origin) return;
+        handleCrossFrameMatchSync(e.data);
     });
+    if (MATCH_CHANNEL) {
+        MATCH_CHANNEL.onmessage = (e) => handleCrossFrameMatchSync(e.data);
+    }
 
     const bootDoc = (doc) => {
         ensureWestPanel(doc);
         bindWestActions(doc);
+        if (pornFilter) {
+            pornFilter.refreshScope();
+        }
         bindWaterfallObserver(doc);
         if (window.PornDOMTweaks) {
             window.PornDOMTweaks.ensureFilterButtons(doc);
             window.PornDOMTweaks.ensurePerformerPanelToggle(doc);
             window.PornDOMTweaks.ensureSimilarScenesToggle(doc);
         }
+        ensureMatchControls(doc);
         if (window.PornBookmark) window.PornBookmark.ensureButtonExists();
         if (window.PornSubtitle) window.PornSubtitle.ensureButtonExists();
         if (window.PornNFOGenerator) window.PornNFOGenerator.ensureButtonExists();
@@ -995,7 +1720,6 @@
         if (typeof quickView !== 'undefined' && quickView) quickView.ensureButtons(doc);
         // [ADD] 将过滤面板唤起按钮挂载至网页顶部
         if (pornFilter) {
-            pornFilter.refreshScope();
             pornFilter.ensureTopButton(doc);
         }
         if (window.PornDataManager) window.PornDataManager.ensureButtonExists(doc);
@@ -1017,7 +1741,18 @@
                 const target = m.target;
                 if (target && target.nodeType === 1) {
                     const className = target.className || '';
-                    if (typeof className === 'string' && (className.includes('qv-static-btn') || className.includes('x-west-match') || className.includes('jav-filter-group') || className.includes('x-data18-'))) {
+                    if (typeof className === 'string' && (
+                        className.includes('qv-static-btn')
+                        || className.includes('x-west-match')
+                        || className.includes('jav-filter-group')
+                        || className.includes('west-match-ctrl')
+                        || className.includes('west-match-queue')
+                        || className.includes('west-auto-match')
+                        || className.includes('west-recheck-unmatched')
+                        || className.includes('west-manual-match-btn')
+                        || className.includes('west-match-status')
+                        || className.includes('x-data18-')
+                    )) {
                         continue;
                     }
                 }
@@ -1038,6 +1773,7 @@
                 window.PornDOMTweaks.ensurePerformerPanelToggle(document);
                 window.PornDOMTweaks.ensureSimilarScenesToggle(document);
             }
+            ensureMatchControls(document);
             if (window.PornBookmark) window.PornBookmark.ensureButtonExists();
             if (window.PornSubtitle) window.PornSubtitle.ensureButtonExists();
             if (window.PornNFOGenerator) window.PornNFOGenerator.ensureButtonExists();

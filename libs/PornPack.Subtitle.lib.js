@@ -121,12 +121,13 @@ window.PornSubtitle = class PornSubtitle {
     static updateButtonUI(state) {
         const btn = document.getElementById(this.BTN_ID);
         if (!btn) return;
+        btn.style.cssText = '';
         if (state === 'cloud_exists') {
             btn.innerHTML = '已有字幕';
-            btn.style.cssText = 'margin-left: 6px; transition: all 0.2s; background-color: #67c23a; border-color: #67c23a; color: #fff;';
+            btn.className = 'west-engine-btn pdb-sub-trigger pdb-sub-state-cloud';
         } else {
             btn.innerHTML = '字幕搜索';
-            btn.style.cssText = 'margin-left: 6px; transition: all 0.2s; background-color: #7b5ea7; border-color: #7b5ea7; color: #fff;';
+            btn.className = 'west-engine-btn pdb-sub-trigger pdb-sub-state-default';
         }
     }
 

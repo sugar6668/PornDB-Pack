@@ -66,6 +66,7 @@ window.PornDOMTweaks = class PornDOMTweaks {
                 btn.classList.add('active');
                 doc.body.classList.remove('filter-mode-matched', 'filter-mode-unmatched');
                 if (f.id !== 'all') doc.body.classList.add(`filter-mode-${f.id}`);
+                window.dispatchEvent(new CustomEvent('PornDB.filter.visibilityChanged'));
             };
             group.appendChild(btn);
         });
@@ -147,6 +148,7 @@ window.PornDOMTweaks = class PornDOMTweaks {
                 e.preventDefault();
                 doc.body.classList.toggle('west-similar-collapsed');
                 this.updateToggleButton(btn, doc.body.classList.contains('west-similar-collapsed'), '推荐');
+                window.dispatchEvent(new CustomEvent('PornDB.filter.visibilityChanged'));
             };
             group.appendChild(btn); // 插在控制台最后面
         }
